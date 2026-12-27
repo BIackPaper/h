@@ -65,7 +65,7 @@ function who(i){
  const p=staff[i]
  return `<div class="profile" style="--person:${p.color}"><button type="button" class="profileArt person${i}" data-do="zoom/a${i}" aria-label="${p.name} 원화 크게 보기">${img('a'+i,p.name)}<span>${p.en}</span></button>
  <div class="profileBody"><div class="eyeline">${p.role} &nbsp; / &nbsp; ${p.race}</div><h1>${p.name}<small>${p.en}</small></h1>
- <blockquote>“${p.quote}”</blockquote>${directoryLinks(i)}
+ ${directoryLinks(i)}
  <div class="profileStat"><div>나이<b>${p.years.toLocaleString('ko-KR')}세</b></div><div>외견<b>${p.age}세</b></div><div>${i===6?'직립 키':'키'}<b>${p.height}cm</b></div></div>
  <p>${p.bio}</p><h3>종족과 능력</h3><p>${p.ability}</p><h3>좋아하는 것</h3><p>${p.hobby}</p>
  <div class="links">${go('web/wiki/'+(p.race==='흑룡'?9:species.findIndex(s=>p.race.includes(s[0])||s[0].includes(p.race))),icon('guide',17)+'공존백과')+go('gallery/view/'+p.room+'/day',icon('image',17)+'공개한 방 사진')}</div>
