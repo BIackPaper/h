@@ -1,0 +1,172 @@
+/* 활동 기록과 앱별 이어하기 */
+.ico-activity{background:radial-gradient(ellipse at 15% 4%,#ffda89,transparent 68%),linear-gradient(150deg,#ffb65c,#ec792f 68%,#dc542e)}
+@media(max-width:660px) and (min-height:501px){.dockitem:nth-child(5){grid-column:span 2}}
+@media(min-width:661px) and (max-width:960px),(min-width:590px) and (max-height:500px) and (max-width:960px){
+ .dock{gap:2.3vw;padding-inline:3vw}.dock .appicon{width:min(7.55vw,12vh)}.d-sos:before{left:-1.8vw}.dockitem{font-size:clamp(.74rem,1.65vw,.9rem)}
+}
+.jContinue,.jHelp,.jLink,.jMore,.jRead,.jPrivate,.jButtons,.jSocial,.jHead,.jMast,.jMeta,.jSearch,#jKinds,#jControl,#jControl>div,.jShortcuts,.jShortcuts a{display:flex;align-items:center}
+.jRead,.jMore{gap:10px;flex-wrap:wrap}
+.jContinue,.jHelp,.jLink{gap:6px;font-weight:650;color:var(--accent);font-size:.87rem;white-space:nowrap}
+.jContinue,.jHelp{padding:10px 14px;border-radius:18px;background:var(--pale);line-height:1.25}
+.jContinue:hover,.jHelp:hover{filter:brightness(.96)}
+.jLink:hover,.jMuted:hover,.jWarn:hover{text-decoration:underline}
+.threadTop .jContinue{margin-left:auto;font-size:.8rem;gap:5px;padding:9px 12px}
+.threadTop .jContinue+.icon{margin-left:4px}
+.away .jContinue,.threadTop .jContinue{background:#6950bb;color:white}
+.jSocial{margin-top:9px}
+.jSocial .jContinue{background:none;padding:6px 0;color:#4161a4}
+.storyCaption:has(.jContinue){gap:12px}
+.storyCaption .jContinue{background:#182034ab;color:white;border:1px solid #fff6}
+.phone .jContinue{margin:6px 0 16px 6px}
+#toast.show .jContinue{display:inline-flex;pointer-events:auto;margin:-6px -12px -6px 8px;vertical-align:middle;background:#ffffff24;color:white}
+.activity .inside{scrollbar-gutter:auto;overflow:hidden;background:white}
+.activity .jHelp{background:none;color:var(--muted);padding:8px}
+.activity .jHelp:hover{background:#edf0f5}
+.jGrid{height:100%;display:grid;grid-template-columns:minmax(0,1.38fr) minmax(345px,1fr);isolation:isolate}
+.jLeft,.jRight,.jLetter,#jOutput{display:flex;min-width:0;min-height:0;flex-direction:column}
+.jLeft{padding:0 clamp(14px,2.5vw,40px)}
+.jToolbar{padding-top:clamp(12px,3.2vh,31px)}
+.jSearch{background:#f3f5f7;color:var(--muted);border-radius:14px;gap:10px;padding-inline:14px}
+.jSearch:focus-within{box-shadow:0 0 0 2px #48897899}
+.jSearch input{width:100%;min-width:0;line-height:1.4;padding:11px 0;background:none;font-size:1rem;border:0;outline:none;color:#202531}
+#jKinds{gap:6px;overflow-x:auto;padding:14px 1px 8px;scrollbar-width:thin;scrollbar-color:#adb6c377 transparent}
+#jKinds button{flex:none;padding:8px 14px;font-size:.9rem;color:#546174;font-weight:560;border-radius:25px;background:#f3f5f7}
+#jKinds button:hover{background:#e5e9ee}
+#jKinds [aria-pressed=true],#jKinds [aria-pressed=true]:hover{background:#244c47;color:white}
+#jControl{order:1;min-height:46px;border-bottom:1px solid var(--line);justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+#jControl>div{gap:14px}
+#jControl .jWarn{color:#b64436}
+#jControl button{padding-block:10px}
+#jList{order:2;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#acb8c37a transparent;padding-bottom:35px}
+.jItem{display:grid;grid-template-columns:auto 46px minmax(0,1fr);align-items:center;gap:16px;padding:20px 12px 20px 8px;border-bottom:1px solid #e9eaf0;cursor:pointer;position:relative;transition:background .15s}
+.jItem:hover{background:#f9fafb}
+.jItem:has(:checked){background:#edf6f3;border-color:#d4e8e2}
+.jItem:has(:focus-visible){outline:2px solid #307b71;outline-offset:-2px}
+.jItem input{margin:0;appearance:none;background:white;border:1.7px solid #b6c1cc;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.jItem input:checked{background:var(--accent);border-color:var(--accent)}
+.jItem input:checked:after{content:'';width:10px;height:5px;border:solid white;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.jFace{position:relative;align-self:start;margin-top:3px}
+.jFace>img,.jFace>.appicon:first-child{width:44px;height:44px;object-fit:cover;border-radius:13px}
+.jFace>.appicon:not(:first-child){position:absolute;bottom:-2px;right:-4px;width:19px;box-shadow:0 0 0 2px white}
+.jMeta{gap:8px;font-size:.79rem;color:#677685;font-weight:500}
+.jMeta time{font-variant-numeric:tabular-nums;letter-spacing:0}
+.jMeta time:before{content:'·';margin-right:8px}
+.jBody strong{display:block;margin:4px 0 5px;line-height:1.5;font-size:1.03rem;letter-spacing:-.042em}
+.jCopy{display:block;font-size:.92rem;line-height:1.62;color:#505b6a;white-space:normal;overflow-wrap:anywhere}
+.jNo{text-align:center;color:var(--muted);padding:12% 12px 10px}
+.jNo p{margin:12px 0 17px}
+.jRight{border-left:1px solid var(--line);background:#f4f6f7;overflow:auto;padding:clamp(18px,3.1vw,48px) clamp(18px,2.6vw,42px)}
+.jLetter{width:100%;max-width:520px;margin:0 auto;background:white;border-radius:23px;border:1px solid #1c404712;box-shadow:0 6px 22px #1d374408;max-height:100%;min-height:350px;padding:clamp(18px,2.1vw,30px)}
+.jMast{gap:14px;margin-bottom:22px}
+.jMast>span{display:grid;place-items:center;flex:none;background:#204f49;border-radius:16px;width:53px;height:53px;padding:5px;color:#f8ddaa}
+.jMast svg{width:100%}
+.jMast strong{font-size:1.23rem;letter-spacing:-.045em}
+.jMast small{display:block;font-size:.88rem;color:var(--muted);margin-top:4px}
+#jOutput{flex:auto}
+.jHead{font-size:.88rem;gap:11px;margin-bottom:10px;line-height:1.4;flex-shrink:0}
+.jHead .jLink{margin-left:auto;font-size:.8rem}
+.jHead span{color:var(--muted);font-weight:450;font-size:.82rem}
+.jPaper{min-height:105px;font-size:.96rem;background:#f7f8f9;line-height:1.85;padding:15px 17px;border-radius:14px;overflow:auto;overflow-wrap:anywhere;scrollbar-width:thin;word-break:normal;-webkit-user-select:text;user-select:text}
+.jPaper b{color:var(--accent);margin-right:2px;white-space:nowrap}
+.jHint{color:#63707c}
+.jButtons{margin-top:15px;gap:9px;flex-shrink:0}
+.jButtons .primary{flex:1}
+.jButtons button{padding-inline:12px;white-space:nowrap}
+.jTip,.jPopup p{margin:14px 0;color:#5e6978;font-size:.88rem;line-height:1.65}
+.jPrivate{color:#6a7685;gap:6px;font-size:.81rem}
+.jMore{justify-content:space-between}
+.jPopup .jPaper{max-height:41dvh}
+.jPopup textarea{display:block;background:#f4f6f7;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:13px;width:100%;font:inherit;line-height:1.5;margin:12px 0}
+.jSetup ol{font-size:1rem;line-height:1.65;margin:0;padding-left:21px}
+.jSetup li{padding:0 0 9px 5px}
+.jSetup li::marker{font-weight:700;color:var(--accent)}
+.jSetup p{margin:8px 0 0;padding:13px 16px;border-radius:14px;background:#edf6f3;color:#294c47;font-size:1rem;line-height:1.65}
+.jSetup b{color:var(--accent);white-space:nowrap}
+.jEmpty{height:100%;display:flex;align-items:center;justify-content:safe center;flex-direction:column;text-align:center;overflow:auto;padding:24px 14px;background:linear-gradient(155deg,#fbfcfc,#f6f8fa)}
+.jEmpty>*{flex-shrink:0}
+.jBook{padding:6px;margin-bottom:14px}
+.jBook .appicon{width:clamp(61px,10vh,84px);transform:rotate(-7deg);box-shadow:0 7px 17px #a3450f26,inset 0 2px 1px #fff7}
+.jEmpty h2{margin:6px 0 12px;font-size:1.45rem}
+.jEmpty p{line-height:1.73;color:#5a6574;font-size:.97rem;margin:0}
+.jShortcuts{gap:clamp(18px,3.2vw,42px);margin:30px 0 24px}
+.jShortcuts a{flex-direction:column;gap:9px;font-size:.84rem}
+.jShortcuts .appicon{width:47px;transition:transform .2s}
+.jShortcuts a:hover .appicon{transform:translateY(-4px)}
+@media(max-width:1040px){
+ .jItem{gap:12px;padding-inline:4px}
+ .jLeft{padding-inline:16px}
+ .jButtons button{font-size:.88rem;padding-inline:10px}
+ .jRight{padding:16px}.jLetter{padding:18px}
+ .jMast{margin-bottom:18px}
+}
+@media(max-width:820px){
+ .jGrid{grid-template-columns:auto;grid-template-rows:minmax(0,1fr) auto}
+ .jRight{border-left:0;border-top:1px solid #e0e6e7;padding:12px 16px 14px;overflow:visible;background:white;box-shadow:0 -4px 18px #1b344507}
+ .jLetter{background:none;min-height:0;border:0;border-radius:0;padding:0;max-width:none;box-shadow:none}
+ .jHead{margin-bottom:6px}
+ #jOutput .jPaper{min-height:0;max-height:clamp(54px,12dvh,98px);padding:9px 12px;font-size:.88rem;line-height:1.55;border-radius:10px}
+ #jOutput .jButtons{margin-top:10px}
+ .jMast,.jTip,.jLetter .jPrivate{display:none}
+ .jToolbar{padding-top:13px}
+ #jKinds{padding-block:11px 4px;scrollbar-width:none}
+ #jKinds button{padding:8px 13px;font-size:.86rem}
+ #jControl{min-height:41px}
+ #jControl>div{gap:10px}
+ .jItem{grid-template-columns:22px 40px minmax(0,1fr);gap:12px;padding:15px 6px}
+ .jFace{transform:scale(.88);transform-origin:top left}
+ .jBody strong{font-size:1rem}
+ .jCopy{font-size:.9rem}
+ #jList{padding-bottom:0}
+}
+@media(max-width:525px){
+ .jItem{padding:14px 2px;gap:9px;grid-template-columns:20px 36px minmax(0,1fr)}
+ .jFace{transform:scale(.78)}
+ .jLeft,.jRight{padding-inline:12px}
+ .jContinue{font-size:.81rem}
+ .threadTop .jContinue{font-size:.76rem;padding:9px;gap:4px}
+ .threadTop .jContinue svg,.activity .jHelp svg{display:none}
+ .away{gap:8px;padding:12px 8px}.away .ghost{padding:9px;font-size:.78rem;min-height:37px}.away small{display:none}
+ .jEmpty p{font-size:.88rem}
+ .pop:has(.jPopup),.pop:has(.jSetup){padding:19px}
+ .jHead{font-size:.84rem}
+}
+@media(max-width:385px){
+ #jControl,#jControl button{font-size:.77rem}
+ .jButtons button,.away .ghost,.away .jContinue{font-size:.76rem;padding-inline:9px}
+ .threadTop .rowlink .avatar,.jPopup .jButtons svg{display:none}
+ .jShortcuts{gap:17px}
+ .jShortcuts .appicon{width:41px}
+}
+@media(max-height:685px) and (min-width:821px){
+ .jLetter{min-height:0;max-height:100%;padding:16px}
+ .jTip,.jLetter .jPrivate{display:none}
+ .jMast{margin-bottom:14px}
+ .jPaper{min-height:60px}
+}
+@media(max-height:590px){
+ .jToolbar{display:flex;gap:10px;align-items:center;padding-top:6px}
+ .jSearch{padding-inline:9px;width:28%;flex-shrink:0}.jSearch input{font-size:.82rem;padding-block:7px}.jSearch svg{display:none}
+ #jKinds{padding:3px 0}
+ .jMast{display:none}
+ .jRight{padding:7px 14px}
+ #jOutput .jPaper{display:none}
+ #jOutput .jButtons{margin-top:0}
+ .jHead{margin-bottom:5px}
+ #jControl{min-height:32px}
+ #jControl button{padding-block:6px}
+ .jItem{padding-block:10px}
+}
+@media(max-height:590px) and (min-width:821px){#jOutput .jPaper{display:block;min-height:43px}#jOutput .jButtons{margin-top:9px}}
+@media(max-height:365px) and (max-width:820px){#jOutput .jHead strong,#jOutput .jHead span{display:none}#jOutput{flex-direction:row;align-items:center;gap:10px}#jOutput .jButtons{flex:1}#jOutput .jHead{margin:0}}
+
+.jChoose{display:none}
+@media(max-width:560px),(max-height:590px),(min-width:821px) and (max-width:980px){
+ .jToolbar{display:flex;align-items:center;gap:9px}
+ .jSearch{width:auto;flex:1;min-width:0}
+ .jChoose{display:flex;align-items:center;position:relative;align-self:stretch}
+ .jChoose svg{position:absolute;right:10px;pointer-events:none;color:#285652}
+ .jChoose select{border:none;appearance:none;cursor:pointer;background:#eaf3f1;color:#20534d;font:inherit;font-size:.9rem;font-weight:650;padding:7px 30px 7px 13px;letter-spacing:-.03em;border-radius:13px;height:100%}
+ #jKinds{display:none}
+}
+@media(max-height:590px){.jChoose select{padding-block:4px;font-size:.82rem;border-radius:10px}}
+
