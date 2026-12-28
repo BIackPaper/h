@@ -130,19 +130,20 @@ function ads(){
  <a class="curAd" href="${adDest.curator}" aria-label="광고 · 환생의 큐레이터 새 탭에서 열기" target="_blank" rel="noopener noreferrer sponsored">
  <div class="curTop"><span>크랙 &nbsp; · &nbsp; 판타지</span><span>광고</span></div><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/curator.webp"><img src="assets/curator.gif" alt="환생의 큐레이터" loading="lazy"></picture><div class="curFoot"><strong>다음 생의 조건을 뽑아 볼까요?</strong><span>첫 주사위 굴리기</span></div></a></section>`
 }
-const webLink=(a,type='')=>go('web/read/'+a.i,`${photo(a.img,"",newsCaptions[a.i])}<div><span class="meta">${a.category} &nbsp; · &nbsp; ${a.date}</span><h3>${esc(a.title)}</h3><p>${a.deck}</p></div>`,'storylink '+type)
+const webLink=(a,type='')=>go('web/read/'+a.i,`${a.img?photo(a.img,'',newsCaptions[a.i]):''}<div><span class="meta">${a.category} &nbsp; · &nbsp; ${a.date}</span><h3>${esc(a.title)}</h3><p>${a.deck}</p></div>`,'storylink '+type)
 const noResults=(s,link,txt)=>`<div class="blank">${icon('book',29)}<p>${esc(s)}</p>${go(link,txt,'ghost')}</div>`
-const webCats=['전체','사회','지역','생활','문화','교통','과학']
+const webCats=['전체','사회','지역','생활','문화','교통','과학','헤이븐']
 const newCoach='<figure class="seatMap"><header><b>강변선 신형 객차 배치도</b><label><input type="checkbox">가운데 좌석 6개 접기</label></header><div class="trainbody" aria-hidden="true"><i></i><i></i><i class="fold"></i><i class="fold"></i><i class="fold"></i><i class="fold"></i><i class="fold"></i><i class="fold"></i><i></i><i></i><span class="walk">통로</span><span class="space">긴 몸을 위한 공간</span></div><figcaption>민트색 좌석을 위로 접으면 라미아 승객이 꼬리를 길게 펼 수 있어요.</figcaption></figure>'
 const reading=i=>{
  const a=articles[i],like=state.kept.includes(i)
  return `<article class="article"><div class="eyeline">${go('web','시티데일리')} &nbsp; / &nbsp; ${go('web/cat/'+webCats.indexOf(a.category),a.category)}</div><h1>${a.title}</h1><h3>${a.deck}</h3>
  <div class="byline">${go("web/search/"+encodeURIComponent(a.by),a.by+" 기자","journalist",a.by+" 기자의 다른 기사")} &nbsp; · &nbsp; 2026.${a.date} ${action('keep/'+i,icon('book',17,like)+(like?'저장됨':'저장'),'ghost')}${icoBtn('share','copy','기사 링크 복사')}</div>
- <figure class="reportPhoto">${photo(a.img,"articleImg",newsCaptions[i])}<figcaption>${newsCaptions[i]}</figcaption></figure>
+ ${a.img?`<figure class="reportPhoto">${photo(a.img,"articleImg",newsCaptions[i])}<figcaption>${newsCaptions[i]}</figcaption></figure>`:""}
  ${a.i===0?`<div class="express"><div><b>강변선</b> &nbsp; 야간 운행<div class="stops"><span>강변광장</span><span>중앙역</span><span>도서관</span></div><small>금 · 토 &nbsp; 강변광장 막차 00:40</small></div></div>`:''}
  ${a.body.map((t,j)=>`<p>${t}</p>${a.i===0&&j===2?newCoach:""}`).join('')}
- <div class="readMore jRead">${activityLog.resumeBtn('news-'+i)}${i===2?go('web/site/1','마르센 재단 홈페이지','primary'):i===1?go('web/site/2','종족 정보 더 읽기','primary'):go('web','다른 소식 읽기','primary')}</div>
- <h2>관련 기사</h2>${articles.filter(x=>x.category===a.category&&x.i!==i).concat(articles.filter(x=>x.category!==a.category)).slice(0,2).map(x=>webLink(x)).join('')}</article>`
+ <div class="readMore jRead">${activityLog.resumeBtn('news-'+i)}${a.link?go(...a.link,'primary'):i===2?go('web/site/1','마르센 재단 홈페이지','primary'):i===1?go('web/site/2','종족 정보 더 읽기','primary'):go('web','다른 소식 읽기','primary')}</div>
+ ${cityPlaces.some(p=>p.news===i)?'<div class="links">'+cityPlaces.filter(p=>p.news===i).map(p=>go('map/place/'+p.i,icon('pin',15)+p.name+' 지도 보기')).join('')+'</div>':''}
+ ${readerComments(a)}<h2>관련 기사</h2>${related(a)}</article>`
 }
 function website(which){
  const detail=[
@@ -162,60 +163,233 @@ function wiki(i){
  ${known.length?`<h3>내 연락처에서 찾은 ${name}</h3><div class="links">${known.map(p=>go('haven/who/'+p.i,avatar(p.i,35)+p.name+' · '+p.role)).join('')}</div>`:''}
  <div class="readMore jRead">${activityLog.resumeBtn('wiki-'+i)}${go('web/site/2','전체 종족 보기','primary')}</div></article>`
 }
-function searchWeb(term){
- const matches=s=>s.replace(/\s+/g,'').toLowerCase().includes(term.toLowerCase().replace(/\s+/g,''))
- const links=directory.map(([n,d,q],i)=>matches(n+d+q)?go('web/site/'+i,`<small>${d}</small><h3>${n}</h3><p>${q}</p>`,'resultsite'):'').join('')
- const ppl=staff.filter(s=>matches(s.name+s.role+s.race+s.en))
- const dict=species.map(([n,l,t],i)=>matches(n+t)?go('web/wiki/'+i,icon('guide',17)+'공존백과 · '+n):'').join('')
- const stories=articles.filter(a=>matches(a.title+a.body.join('')+a.deck+a.by+a.category)).map(x=>webLink(x)).join('')
- return `<h2>‘${esc(term)}’ 검색 결과</h2>${links}${(ppl.length||dict)?`<div class="links searchlinks">${dict}${ppl.map(q=>go('haven/who/'+q.i,avatar(q.i,32)+q.name+' · '+q.role)).join('')}</div>`:''}${stories}${links||dict||ppl.length||stories?'':noResults('일치하는 결과가 없어요. 인간, 헤이븐, 마법 등을 검색해 보세요.','web','뉴스 홈')}`
+// 태블릿 내부 자료만 검색한다. 게시물과 기사는 원래 번호를 유지한다.
+const queryPath=q=>'web/search/'+encodeURIComponent(q)
+const compact=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s·.,!?'"〈〉“”‘’]/gu,'')
+const termsFor=q=>q.trim().split(/[\s,]+/).map(compact).filter(Boolean)
+function matchScore(q,name,keys='',details=''){
+ const a=compact(name), b=compact(keys), c=compact(details)
+ const phrase=compact(q)
+ if(!phrase)return 0
+ if(a===phrase)return 120
+ if(a.includes(phrase))return 95
+ if(b.includes(phrase))return 80
+ if(c.includes(phrase))return 55
+ const parts=termsFor(q)
+ if(parts.length<2)return 0
+ return parts.every(k=>a.includes(k)||b.includes(k)||c.includes(k))?35+parts.filter(k=>a.includes(k)).length:0
 }
+function ranked(q,rows,fields){
+ return rows.map((r,i)=>({r,i,score:matchScore(q,...fields(r,i))})).filter(x=>x.score).sort((x,y)=>y.score-x.score)
+}
+const highlights=['헤이븐','인간','오늘 저녁','외출 신청','강변 데이트','종족별 수명','마르센 재단','슬라임']
+function suggestedWords(value){
+ const q=compact(value)
+ if(!q)return highlights
+ const words=[...new Set([...highlights,'헤이븐 정원','헤이븐 직원','헤이븐 식당','헤이븐 면회','헤이븐 온실','인간 보호소','인간 인구','인간 마력','의료동','강변 등불제','주말 나들이','영화관','마도전차','멸종위기종','구시가지','야간 진료','마법','공존백과',...species.map(r=>r[0]),...staff.flatMap(p=>[p.name,p.race,p.role]),...cityPlaces.map(p=>p.name),...places,...articles.flatMap(a=>[a.by,...(a.tags||[])]),...answers.map(r=>r[1]),...articles.map(a=>a.title)])]
+ return words.filter(w=>compact(w).includes(q)).sort((a,b)=>Number(compact(b).startsWith(q))-Number(compact(a).startsWith(q))||a.length-b.length).slice(0,8)
+}
+function hintBox(uid){
+ return `<aside class="suggest" hidden><header><b>추천 검색어</b><button type="button" aria-label="추천 검색어 닫기" data-close-hints>${icon('close',17)}</button></header><div role="listbox" aria-label="추천 검색어" id="${uid}"></div></aside>`
+}
+function hideHints(f){
+ if(!f)return
+ const field=f.elements.word
+ f.querySelector('.suggest').hidden=true
+ field.setAttribute('aria-expanded','false')
+ field.removeAttribute('aria-activedescendant')
+}
+function showHints(t){
+ const f=t.form,menu=f.querySelector('.suggest'),list=menu.querySelector('[role=listbox]')
+ const query=t.value===t.defaultValue?'':t.value.trim()
+ const words=suggestedWords(query)
+ if(!words.length)return hideHints(f)
+ menu.querySelector('b').textContent=query?'연관 검색어':'추천 검색어'
+ list.classList.toggle('longWords',words.some(w=>w.length>13))
+ list.innerHTML=words.map((w,i)=>`<div role="option" aria-selected="false" id="${list.id}-${i}" data-word="${esc(w)}">${icon('search',15)}<span>${esc(w)}</span></div>`).join('')
+ menu.hidden=false
+ t.setAttribute('aria-expanded','true')
+ t.removeAttribute('aria-activedescendant')
+ list.scrollTop=0
+}
+const searchInput='form[data-form=web] input'
+for(const ev of ['focusin','input','click'])document.addEventListener(ev,e=>{
+ if(e.target.matches(searchInput))showHints(e.target)
+})
+document.addEventListener('focusout',e=>{
+ const f=e.target.closest('form[data-form=web]')
+ if(f&&!f.contains(e.relatedTarget))hideHints(f)
+})
+document.addEventListener('pointerdown',e=>{
+ if(e.target.closest('.suggest [role=option]'))e.preventDefault()
+ for(const f of $$('form[data-form=web]'))if(!f.contains(e.target))hideHints(f)
+})
+document.addEventListener('click',e=>{
+ const option=e.target.closest('[data-word]')
+ const f=e.target.closest('form[data-form=web]')
+ if(!f)return
+ if(e.target.closest('[data-close-hints]')){hideHints(f);return}
+ if(option){hideHints(f);f.elements.word.value=option.dataset.word;f.elements.word.blur();nav(queryPath(option.dataset.word))}
+})
+function hintKey(e){
+ const t=e.target
+ if(!t.matches(searchInput))return false
+ const f=t.form
+ if(e.isComposing||e.keyCode===229)return true
+ const menu=f.querySelector('.suggest')
+ if(e.key==='Escape'&&!menu.hidden){e.preventDefault();hideHints(f);return true}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  if(menu.hidden)showHints(t)
+  if(menu.hidden)return false
+  e.preventDefault()
+  const choices=Array.from(menu.querySelectorAll('[role=option]'))
+  const was=choices.findIndex(x=>x.getAttribute('aria-selected')==='true')
+  const next=choices[(was<0?(e.key==='ArrowUp'?choices.length-1:0):was+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length]
+  choices.forEach(x=>x.setAttribute('aria-selected',String(x===next)))
+  t.setAttribute('aria-activedescendant',next.id)
+  next.scrollIntoView({block:'nearest'})
+  return true
+ }
+ if(e.key==='Enter'&&!menu.hidden){
+  const choice=menu.querySelector('[aria-selected=true]')
+  if(choice){e.preventDefault();choice.click();return true}
+  hideHints(f)
+ }
+ return false
+}
+function guideRow([section,q,answer,tags,url,label],opened=false){
+ return `<details class="guideAnswer" ${opened?'open':''}><summary><small>${section}</small><b>${esc(q)}</b>${icon('down',17)}</summary><p>${esc(answer)}</p>${go(url,esc(label)+icon('next',14),'answerGo')}</details>`
+}
+function answerBook(){
+ return `<div class="eyeline">헤이븐 입소자용</div><h1>생활 길잡이</h1>`+[...new Set(answers.map(a=>a[0]))].map(label=>`<section class="bookGroup"><h2>${label}</h2>${answers.filter(a=>a[0]===label).map(a=>guideRow(a)).join('')}</section>`).join('')
+}
+function searchSection(title,items,limit=4){
+ if(!items.length)return ''
+ return `<section class="found"><h3>${title}<small>${items.length}</small></h3>${items.slice(0,limit).join('')}${items.length>limit?`<details class="moreHits"><summary>${items.length-limit}건 더 보기</summary>${items.slice(limit).join('')}</details>`:''}</section>`
+}
+function searchWeb(term){
+ const links=ranked(term,directory,([n,d,k])=>[n,d,k]).map(({r:[n,d,k],i})=>go('web/site/'+i,`<small>${d}</small><h3>${n}</h3><p>${k}</p>`,'resultsite'))
+ const faq=ranked(term,answers,([section,q,t,keys])=>[q,keys,section+' '+t]).map(({r},i)=>guideRow(r,i===0))
+ const news=ranked(term,articles,a=>[a.title,[a.category,a.by,...a.tags].join(' '),[a.deck,...a.body].join(' ')]).map(({r})=>webLink(r))
+ const local=ranked(term,staff,p=>[p.name,[p.role,p.en,p.race,p.ext,p.id].join(' '),p.bio+p.ability+p.hobby+'헤이븐 직원 명부']).map(({r:p})=>go('haven/who/'+p.i,avatar(p.i,34)+`<b>${p.name}</b> ${p.role} · ${p.race}`,'hitRow'))
+ if(compact(term)!=='헤이븐'){
+  local.push(...ranked(term,places,(n,i)=>[n,floorOf(i)+' 헤이븐 '+n,placeNotes[i]]).map(({r,i})=>go('gallery/view/'+i+'/day',icon('image',18)+`${r} <small>${floorOf(i)}</small>`,'hitRow')))
+ }
+ const dict=ranked(term,species,([name,l,t],i)=>[name,'종족별 수명 '+l+' '+raceKeys[i],t]).map(({r:[n,l],i})=>go('web/wiki/'+i,icon('guide',18)+`<b>${n}</b> <small>${l}</small>`,'hitRow'))
+ const loc=ranked(term,cityPlaces,p=>[p.name,p.kind+' '+p.tags,p.about]).map(({r,i})=>go('map/place/'+i,icon('pin',18)+esc(r.name)+'<small>'+r.kind+'</small>','hitRow'))
+ const threads=ranked(term,cityThreads,t=>[t.title,t.cat,t.text]).map(({r})=>threadRow(r))
+ const body=links.join('')+searchSection('생활 길잡이 · 입소자용',faq,3)+searchSection('공존백과',dict,4)+searchSection('내 태블릿 · 직원과 시설',local,3)+searchSection('지도',loc,3)+searchSection('동네 게시판',threads,3)+searchSection('시티데일리',news,6)
+ return `<h2>‘${esc(term)}’ 검색 결과</h2>${body||`<div class="emptySearch"><p>일치하는 결과가 없어요. 다른 검색어로 찾아보세요.</p><div class="links">${highlights.slice(0,5).map(w=>go(queryPath(w),w)).join('')}</div></div>`}`
+}
+function readerComments(a){
+ const [day,hm]=a.date.split(' '),[hour,m]=hm.split(':').map(Number)
+ let minutes=hour*60+m
+ return `<section class="readerTalk"><h2>댓글 <span>${a.comments.length}</span></h2>${a.comments.map(([nick,line,reply],j)=>{
+ minutes+=2+((a.i*7+j*3)%8)
+ return `<div class="readerLine ${reply?'answer':''}">${reply?'<span aria-label="답글">↳</span>':''}<div><b>${esc(nick)}</b><time>${day} ${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}</time><p>${esc(line)}</p></div></div>`
+ }).join('')}</section>`
+}
+function related(a){
+ const relevance=b=>(a.category===b.category?2:0)+b.tags.filter(t=>a.tags.includes(t)).length*3
+ return articles.filter(b=>b.i!==a.i).sort((b,c)=>relevance(c)-relevance(b)).slice(0,2).map(b=>webLink(b)).join('')
+}
+
 function web(){
  let domain='city.daily',c,term='',path='',active=0
  if(sub==='read'){
  const i=id(arg,articles.length)
  c=reading(i);path='/news/'+(4129-i);active=webCats.indexOf(articles[i].category)
  }else if(sub==='site'){const i=id(arg,3);c=website(i);domain=directory[i][1];active=-1}
+ else if(sub==='guide'){c=answerBook();active=-1;path='/guide'}
  else if(sub==='wiki'){c=wiki(id(arg,species.length));domain=directory[2][1];path='/species/'+id(arg,11);active=-1}
  else if(sub==='saved'){c='<h2>저장한 기사</h2>'+(state.kept.slice().reverse().map(i=>webLink(articles[i])).join('')||noResults('기사에서 책갈피를 눌러 두면 여기에 모여요.','web','오늘의 기사 읽기'));active=-1;path='/bookmarks'}
  else if(sub==='search'){term=(arg||'').slice(0,80);c=searchWeb(term);active=-1;path='/search'}
  else{
  active=sub==='cat'?id(arg,webCats.length):0
- const list=articles.filter(x=>!active||x.category===webCats[active])
+ const list=articles.filter(x=>!active||x.category===webCats[active]||webCats[active]==='헤이븐'&&x.tags.includes('헤이븐')).sort((a,b)=>b.date.localeCompare(a.date))
  c=`<div class="sectiontitle"><h2>${active?webCats[active]+' 뉴스':'오늘의 주요 뉴스'}</h2><small>2026. 05. 23. 토요일</small></div>${webLink(list[0],'lead')}
  <div class="minis">${list.slice(1,3).map(x=>webLink(x,'mini')).join('')}</div>
  ${list.length>3?'<h2>더 많은 소식</h2>':''}${list.slice(3).map(x=>webLink(x)).join('')}
  ${active?go('web','전체 기사 보기','miniLink'):''}`;if(active)path='/section/'+active
  }
  return win(`<div class="address">${action('webback',icon('back',19),'icon','이전 웹 페이지')}${action('webforward',icon('next',19),'icon','다음 웹 페이지')}${icoBtn('reload','refresh','새로고침')}
- <form data-form="web" class="url">${icon('lock',15)}<input type="text" name="word" aria-label="작품 속 주소 또는 검색어" value="${domain+path}" data-address autocomplete="off" maxlength="80"><button aria-label="검색">${icon('search',18)}</button></form>
+ <form data-form="web" class="url">${icon('lock',15)}<input role="combobox" aria-expanded="false" aria-controls="addressTerms" aria-autocomplete="list" type="text" name="word" aria-label="작품 속 주소 또는 검색어" value="${domain+path}" data-address autocomplete="off" maxlength="80"><button aria-label="검색">${icon('search',18)}</button>${hintBox('addressTerms')}</form>
  ${go('web/saved',icon('book',19,sub==='saved'),'icon','저장한 기사')}</div>
  <div class="browserWrap"><div class="portalTop">${go('web','<strong>시티<span>데일리</span></strong>','paperLogo')}
- <form data-form="web" class="websearch"><input name="word" value="${esc(term)}" aria-label="통합 검색" placeholder="기사, 종족, 재단 검색" maxlength="80" autocomplete="off"><button aria-label="검색">${icon('search')}</button></form></div>
+ <form data-form="web" class="websearch"><input role="combobox" aria-expanded="false" aria-controls="paperTerms" aria-autocomplete="list" name="word" value="${esc(term)}" aria-label="통합 검색" placeholder="기사, 장소, 종족 검색" maxlength="80" autocomplete="off"><button aria-label="검색">${icon('search')}</button>${hintBox('paperTerms')}</form></div>
  <nav class="paperNav">${webCats.map((x,i)=>go(i?'web/cat/'+i:'web',x,active===i?'on':'')).join('')}
- ${go('web/site/2','공존백과',domain==='pedia.city'?'on':'')}</nav>
+ ${go('web/guide','생활 길잡이',sub==='guide'?'on':'')}${go('board','시티톡')}${go('web/site/2','공존백과',domain==='pedia.city'?'on':'')}</nav>
  <div class="paperlayout"><section class="paperMain">${c}</section><aside class="paperAside">${ads()}
- <section class="quick"><h3>자주 찾는 사이트</h3>${directory.map(([n,d],i)=>go('web/site/'+i,n+icon('next',15))).join('')}</section>
- <section class="quick"><h3>많이 읽은 뉴스</h3>${[1,3,4,2,0].map(i=>go('web/read/'+i,articles[i].title)).join('')}</section></aside></div>
+ <section class="quick"><h3>자주 찾는 사이트</h3>${go('web/guide','헤이븐 생활 길잡이'+icon('next',15))}${go('map','도시 지도'+icon('next',15))}${directory.map(([n,d],i)=>go('web/site/'+i,n+icon('next',15))).join('')}</section>
+ <section class="quick"><h3>많이 읽은 뉴스</h3>${[14,1,22,3,15].map(i=>go('web/read/'+i,articles[i].title)).join('')}</section></aside></div>
  <footer class="paperFoot">시티데일리 &nbsp; · &nbsp; 너라는 희귀종 속 가상 언론사</footer></div>`,'인터넷','',go('web','뉴스 홈','webhome'))
 }
 
 
-const captions=['오래된 물건을 하나씩 꺼내 손질했다. 내일은 찻잔 차례겠군.','오늘자 업무 종료. 체스 한 판 두실 분 계십니까?','프로필 찍는데 귀가 자꾸 앞으로 쏟아졌어. 그래도 이게 제일 나은 듯!','사진사 왈, 웃어 보세요. 이게 웃은 건데.','담요 색을 고민하다가 결국 제가 좋아하는 색으로 골랐어요.','루엘이 찍어 줬다. 운동 끝나고.','앞치마에 묻은 밀가루는 모른 척 부탁할게.','카메라에 손 대기 0.1초 전. 안 묻었어. 아마도?','책의 맨 뒷장에 끼워 둔 사진입니다.','오늘 일정에 드레스 코드는 없었지만, 언제나 준비는 완벽하게.']
+const staffMoments={"0":[{"text":"은 주전자를 오랜만에 꺼내 닦았다. 흠. 너무 닦았군.","where":"소장실","alts":["햇살을 받은 기문홍차와 용이 그려진 찻잔 받침, 은행잎 무늬 찻잎 함","은 주전자 표면에 휴대폰을 든 아르칸의 얼굴과 검은 뿔이 비친다."],"reply":[2,"소장님 저 두 번째 사진 저장해도 돼요? ㅋㅋㅋ"]},{"text":"동쪽 벤치는 아직 젖어 있다. 먼저 온 녀석이 다 마실 때까진 서쪽에 앉도록.","where":"정원","alts":["물뿌리개와 장갑을 둔 젖은 나무 벤치에 참새가 내려앉아 물을 마신다."]},{"text":"책을 펴니 이게 나오는군. 이 나무가 아직도 그 자리에 있으려나.","where":"직원 생활관","alts":["늦은 밤 무릎에 펼친 식물 도감 속에 노란 은행잎이 끼워져 있다."]}],"1":[{"text":"종이에 떨어진 잉크도 염동력으로 다시 주워 담을 수 있냐고요? 네, 가능합니다. 마르기 전이라면요.","where":"부소장실","alts":["만년필과 열린 잉크병 옆, 흰 종이에 보랏빛 잉크 한 방울이 떨어져 있다.","종이 위에 동그랗게 떠오른 잉크 한 방울이 보라색 그림자를 드리운다."],"reply":[7,"부소장님 혹시 어제 묻은 건…? ㅠㅠ"]},{"text":"어제 소장님과 둔 판을 다시 놓아 봤습니다. 여기서 나이트를 왜 뺐을까요, 제가.","where":"직원 생활관","alts":["달빛이 비치는 체스판 가까이에서 찍은 검은 나이트와 찻잔"]},{"text":"커피 한 잔에 비스코티는 두 개면 충분합니다. 사진을 찍기 전에도 그렇게 생각했습니다.","where":"부소장실","alts":["길이순으로 놓인 검은 연필 세 자루와 에스프레소, 비스코티 두 개와 한입 베어 문 조각"]}],"2":[{"text":"얘들아 드디어 찍었어!!! 분수가 해를 받치고 있는 것 같지 않아? 😆 근데 이거 한 장 빼고 다 두 번째처럼 나왔어…","where":"정원","alts":["분수 꼭대기에 주황빛 해가 걸린 순간, 노을을 받아 반짝이는 물방울","루엘의 복숭아빛 토끼 귀가 렌즈 앞으로 늘어져 노을과 분수를 가린 사진"],"reply":[5,"두 번째가 더 잘 나왔는데."]},{"text":"케이크 위에 있는 딸기, 다들 먼저 먹어? 난 오늘 진짜 마지막에 먹으려고 했거든? 근데 사진 찍기도 전에 먹어 버렸어 ㅋㅋㅋ","where":"직원 생활관","alts":["분홍 체크 이불 위의 딸기우유와 맨 위 딸기만 쏙 빼먹은 생크림 케이크"]},{"text":"사진 뽑으러 갔더니 사장님이 맨날 꽃만 찍냐고 그러시잖아. 그래서 이번엔 내 사진도 한 장 뽑아 왔어! 잘 나왔지? ✌️","where":"직원 생활관","alts":["분수와 수국 사진 사이에 한쪽 귀로 눈을 가린 채 브이 하는 루엘의 즉석 사진이 꽂혀 있다."]}],"3":[{"text":"영화 보면서 먹으려고 샀는데… 이제 예고편 끝났어.","where":"영화관","alts":["영화관 뒷자리에서 무릎에 올려 둔 캐러멜 팝콘과 아이스커피","통 바닥에 팝콘이 딱 한 알 남았다."],"reply":[4,"선생님, 저한테 반 남겨 주신다면서요 ㅎㅎ"]},{"text":"이거 가끔 깜빡이길래 전구 갈아 주려고 했거든. 다들 그게 더 별 같다고 그냥 두래.","where":"진료실","alts":["청진기 옆에서 노란빛을 내는 작은 별 모양 무드등"]},{"text":"으음. 범인이 누군진 알겠는데… 이걸 어떻게 밀실로 만들었지? 커피 한 잔 더 내려 와야겠네.","where":"직원 생활관","alts":["책갈피 세 개를 끼운 추리소설과 초승달이 비친 블랙커피"]}],"4":[{"text":"드디어 담요 다 떴어요. 구석에 양 한 마리 수놓다가 귀가 이쪽이 처졌던가, 저쪽이 처졌던가… 제 사진을 몇 번이나 들여다봤네요 ㅎㅎ","where":"직원 생활관","alts":["햇볕이 드는 창가에서 무릎 위에 펼친 연녹색 뜨개 담요","담요 모서리에 한쪽 귀가 살짝 처진 하얀 양을 수놓았다."],"reply":[8,"눈 감고 웃는 것까지 똑같네요."]},{"text":"반죽이 애매하게 남아서 쿠키 하나가 좀 커졌어요. 한 개만 먹겠다던 분이 저걸 쏙 집어 가시더라고요.","where":"공용 라운지","alts":["가운데 쿠키 하나가 유독 큼직한 버터쿠키 한 접시와 허브차 두 잔"]},{"text":"물 주러 갈 때마다 저 잎에 무당벌레가 앉아 있어요. 오늘로 사흘째인데, 설마 매번 같은 아이일까요?","where":"온실","alts":["물방울에 천장이 비치는 민트 새순과 그 옆에 앉은 무당벌레"]}],"5":[{"text":"거울 바꿨다. 훨씬 잘 보이네.","where":"차고","alts":["차고 앞에서 닦아 놓은 붉은 줄무늬의 검은 오토바이","새 백미러에 하얀 머리와 붉은 뿔, 휴대폰을 든 렌이 비친다."],"reply":[2,"응!! 너 엄청 잘 보여 ㅋㅋㅋㅋ"]},{"text":"세 바퀴째 따라오길래 찍어 봤다.","where":"운동장","alts":["트랙에 길게 드리운 렌의 그림자 위로 뿔 사이에 참새가 앉아 있다."]},{"text":"다 조립했는데 나사가 왜 하나 남냐.","where":"직원 생활관","alts":["작업대 위 빨간 오토바이 모형 앞에 남은 작은 나사 한 개"]}],"6":[{"text":"허브 로스트에 단호박 수프. 오늘은 껍질이 기가 막히게 구워졌어.\n한 조각은 어디 갔냐고? 주방장도 간은 봐야지, 안 그래?","where":"본관 주방","alts":["노을이 비치는 주방 조리대 위에 갓 구운 허브 로스트와 단호박 수프가 놓여 있다.","한 입 잘라 낸 닭고기와 구운 감자, 크림을 두른 단호박 수프."],"reply":[5,"간은 내가 봐도 되는데."]},{"text":"앞치마는 깨끗하길래 웬일인가 했더니.\n밀가루가 거기까지 갔네?","where":"본관 주방","alts":["빵 반죽이 놓인 조리대 아래, 나디르의 검붉은 꼬리에 밀가루가 하얗게 묻었다."]},{"text":"저 둘이 우산 하나 같이 쓰는 데 열한 회가 걸렸어.\n딱 한 잔만 하고 자려고 했는데 이러면 다음 회를 안 볼 수가 없잖아.","where":"직원 생활관","alts":["나디르의 방에서 무화과와 와인을 곁들여 드라마를 보는 밤."]}],"7":[{"text":"드디어 내 방에 컴퓨터 새로 맞췄다!!! 진짜 비싸긴 했는데… ㅠㅠ\n오늘 밤은 이걸로 신작 달려야지 ㅋㅋㅋ\n근데 두 번째 사진에 나 왜 저렇게 신났어","where":"직원 생활관","alts":["흰색 컴퓨터 본체와 민트색 키보드, 하늘성이 뜬 모니터","본체 유리 왼쪽에 휴대폰을 든 네로가 희미하게 비친다","포도 젤리 옆의 네로 2호와 키보드"],"reply":[5,"밤새 소리 지르지만 마라."]},{"text":"다섯 판 만에 드디어 잡았다!!!\n이 다음 사진이 왜 없냐고? …그건 묻지 마 ㅠ","where":"오락실","alts":["파란 슬라임 인형이 집게에 매달린 순간"]},{"text":"렌이 패드 뜯기 전에 사진 꼭 찍어 두랬는데 이제 알겠어. 얘들아 오른쪽에 저 조그만 거 보여? 저거 어디다 끼워…?","where":"직원 생활관","alts":["분해한 흰 게임패드와 오른쪽 구석의 은색 나사"],"reply":[5,"뜯기 전에 찍으랬지."]}],"8":[{"text":"요 며칠 아침마다 창가에 오는 아이예요.\n사진이랑 나란히 놓고 보니 제가 조금 통통하게 그렸네요.","where":"직원 생활관","alts":["데이지 꽃병 옆 창틀에 작은 파란 새 한 마리가 앉아 있다.","엘리안의 스케치북에 수채화로 옮긴 창가의 파란 새."],"reply":[4,"등 쪽에 섞인 하늘색이 정말 예뻐요. 저 색으로 실을 찾아봐야겠어요."]},{"text":"아침부터 머리끈을 찾았는데 어제 읽던 책에 있었어요. 책갈피는 또 어딨는지 모르겠네요.","where":"본관 도서실","alts":["식물 도감에 끼워 둔 짙은 초록색 머리끈. 화면 한쪽으로 은빛 머리카락이 보인다."]},{"text":"온실 안쪽에 달빛종이 폈어요. 가까이서 보고 싶으시면 저녁 산책 때 같이 가요.","where":"온실","alts":["온실에 핀 푸른 달빛종 꽃잎 끝에 물방울이 맺혀 있다."]}],"9":[{"text":"여기 딸기 케이크 꽤 괜찮네? 안쪽까지 딸기가 두 줄이나 들었어.\n맨 위에 있는 건 당연히 마지막에 먹어야지. 다들 그렇지?","where":"본관 3층 테라스","alts":["노을 진 테라스에서 찍은 딸기 생크림 케이크.","빈 접시 한가운데 딸기 한 알이 남아 있고, 사진 한쪽에 하얀 꼬리 끝이 보인다."],"reply":[2,"난 보자마자 먹는데!! 누가 가져가면 어떡해?"]},{"text":"차 세워 놓고 노을 찍다가 보니까 거울 쪽이 더 잘 나오길래.\n어때? 이 정도면 오늘 드라이브 성공이지?","where":"강변","alts":["강변에 세운 차의 사이드미러에 금빛 휴대폰을 든 마르센이 비친다."]},{"text":"오늘 넥타이는 어느 쪽이 나을까?\n일단 금색에 한 표 들어왔어.","where":"직원 생활관","alts":["침대에 두 넥타이가 나란히 놓여 있고 금색 넥타이 위로 하얀 꼬리 끝이 걸쳐 있다."]}]}
 const postOrder=[2,7,9,4,0,6,1,8,5,3]
-const posts=[...postOrder.map((i,j)=>({i,image:placeArt(staff[i].place,staff[i].phase),text:staff[i].post2,where:places[staff[i].place],when:['5분 전','18분 전','33분 전','1시간 전','2시간 전','3시간 전','4시간 전','어제','어제','어제'][j]})),...postOrder.map(i=>({i,image:'a'+i,text:captions[i],where:'헤이븐',when:'3일 전'})),...postOrder.map(i=>({i,image:placeArt(staff[i].room,'day'),text:['정원의 나무가 보이는 쪽으로 의자를 돌려 두었다.','서류를 두고 오지 않았나 걱정하셨죠. 오늘은 한 장도 없습니다.','정리 끝! 왼쪽에 보이는 게임기는 렌이 고쳐 줬어.','낮잠 잘 때도 커튼은 끝까지 안 쳐. 이 정도면 충분해.','창가에 작은 작업 공간을 만들었어요.','이번에는 부품 하나도 안 잃어버림.','공사 끝. 바닥 온도는 주방보다 4도 높게 맞췄지.','창가에 놓은 발명품이 자꾸 혼자 켜져. 버그일까 자아일까?','밤이면 여기서도 정령들 소리가 들려요.','아침에 여기서 커피 한 잔. 나머지 일정은 그 뒤에.'][i],where:'직원 생활관',when:'지난주'}))]
-const postReplies=[[8,'그 나무 아래에서 올해 첫 낙엽을 주웠어요.'],[0,'이따 한 판 하지.'],[7,'렌이랑 나도 갈래!'],[4,'다음엔 저도 불러 주세요.'],[8,'새 잎이 아주 예쁘네요.'],[1,'확인했습니다.'],[2,'나 시식할래!'],[5,'오른쪽 것도 고쳤다.'],[4,'다음엔 제 책도 부탁해요.'],[2,'이 시간에 사진 찍는 거 진짜 좋아해!']]
+const snsBios=['차를 마시는 동안엔 답이 늦다.','급한 용무는 내선으로 부탁드립니다.','날씨 좋은 날엔 거의 정원에 있어! 📷','다 읽고 나면 빌려 줄게. 결말은 묻지 말고…','요즘은 뜨개질을 배워요. 🧶','주말에 비 안 온다며.','맛있게 먹었으면 빈 접시만 돌려줘.','네로 2호랑 계정 같이 씀. 오타는 다 걔가 낸 거야','온실에서 본 것들을 조금씩 그려 두고 있어요.','주말 드라이브 코스 추천받아. 디저트 맛있는 곳으로.']
+const posts=[0,1,2].flatMap(n=>postOrder.map((i,j)=>{
+ const post=staffMoments[i][n]
+ const offset=staffMoments[i].slice(0,n).reduce((a,p)=>a+p.alts.length,0)
+ const images=post.alts.map((_,index)=>'m'+i+'-'+(offset+1+index))
+ const when=n===1?'3일 전':n===2?'지난주':['5분 전','18분 전','33분 전','1시간 전','2시간 전','3시간 전','4시간 전','어제','어제','어제'][j]
+ return {...post,i,when,images,image:images[0]}
+}))
+const photoPosition={}
+function album(j){
+ const p=posts[j],num=p.images.length,pos=photoPosition[j]||0
+ const slide=i=>action('zoom/'+p.images[i],photo(p.images[i],'snap',p.alts[i]),'snapbtn',p.alts[i]+' 크게 보기')
+ if(num===1)return '<div class="mAlbum">'+slide(0)+'</div>'
+ const change=(n,html,cl,label)=>action('album/'+j+'/'+n,html,cl,label)
+ return `<div class="mAlbum" data-album="${j}">${slide(pos)}
+ <div class="albumNum" aria-live="polite">${pos+1} / ${num}</div>
+ ${pos?change(pos-1,icon('back',19),'albumLeft','이전 사진'):''}
+ ${pos<num-1?change(pos+1,icon('next',19),'albumRight','다음 사진'):''}
+ <div class="albumDots">${p.images.map((_,n)=>change(n,'',n===pos?'current':'',(n+1)+'번째 사진')).join('')}</div></div>`
+}
+function changePhoto(j,n){
+ if(n<0||n>=posts[j].images.length)return
+ const el=$('[data-album="'+j+'"]')
+ if(!el)return
+ photoPosition[j]=n
+ el.outerHTML=album(j)
+}
+let swipeStart=null
+document.addEventListener('touchstart',e=>{
+ const el=e.target.closest('[data-album]')
+ const p=e.touches[0]
+ swipeStart=el&&e.touches.length===1?{j:Number(el.dataset.album),x:p.clientX,y:p.clientY}:null
+},{passive:true})
+document.addEventListener('touchend',e=>{
+ if(!swipeStart)return
+ const {j,x,y}=swipeStart,p=e.changedTouches[0],d=p.clientX-x
+ swipeStart=null
+ if(Math.abs(d)>34&&Math.abs(d)>Math.abs(p.clientY-y)*1.4){
+ if(e.cancelable)e.preventDefault()
+ changePhoto(j,(photoPosition[j]||0)+(d>0?-1:1))
+ }
+},{passive:false})
+document.addEventListener('keydown',e=>{
+ const el=e.target.closest('[data-album]')
+ if(!el||!['ArrowLeft','ArrowRight'].includes(e.key))return
+ e.preventDefault()
+ const j=Number(el.dataset.album)
+ changePhoto(j,(photoPosition[j]||0)+(e.key==='ArrowLeft'?-1:1))
+ $('[data-album="'+j+'"] .snapbtn').focus({preventScroll:true})
+})
+
 function postHtml(j){
- const p=posts[j],s=staff[p.i],liked=state.liked.includes(j),stored=state.saved.includes(j),comments=state.comments[j]||[],reply=postReplies[p.i]
+ const p=posts[j],s=staff[p.i],liked=state.liked.includes(j),stored=state.saved.includes(j),comments=state.comments[j]||[],reply=p.reply
  return `<article class="post" id="post${j}">
  <div class="posthead">${go('moment/user/'+p.i,avatar(p.i,40)+`<div><b>${s.id}</b><small>${p.where} · ${p.when}</small></div>`,'rowlink')}
  ${go('talk/'+p.i,icon('send',20),'icon',s.name+'에게 메시지')}</div>
- ${action('zoom/'+p.image,photo(p.image,'snap',p.text),'snapbtn','게시물 사진 확대')}
+ ${album(j)}
  <div class="postact">${action('like/'+j,icon('heart',24,liked),'icon '+(liked?'like':''),liked?'좋아요 취소':'좋아요')}
  ${icoBtn('comment/'+j,'chat','댓글 쓰기')}${icoBtn('posturl/'+j,'link','게시물 링크 복사')}
  ${action('mark/'+j,icon('book',22,stored),'icon',stored?'저장 취소':'게시물 저장')}</div>
  <b class="likeCount">좋아요 ${(j*7+24)%53+14+(liked?1:0)}개</b><p>${go('moment/user/'+p.i,'<b>'+s.id+'</b>')} ${p.text}</p>
- ${j<10?`<p class="reply">${go('moment/user/'+reply[0],'<b>'+staff[reply[0]].id+'</b>')} ${reply[1]}</p>`:''}
+ ${reply?`<p class="reply">${go('moment/user/'+reply[0],'<b>'+staff[reply[0]].id+'</b>')} ${reply[1]}</p>`:''}
  ${comments.map((t,n)=>`<p><b>나</b> ${esc(t)} ${action('delcomment/'+j+'/'+n,'삭제','delcom')}</p>`).join('')}
  ${activityLog.postButton(j)}
  <form class="comment" data-form="comment" data-id="${j}"><input aria-label="나만 보는 댓글" maxlength="250" placeholder="댓글 달기…" autocomplete="off" name="word"><button>게시</button></form></article>`
@@ -224,7 +398,7 @@ function moment(){
  const u=id(arg),p=staff[u],profile=sub==='user',single=sub==='post'
  const sel=posts.map((x,j)=>j).filter(j=>profile?posts[j].i===u:sub==='saved'?state.saved.includes(j):single?j===id(arg,posts.length):true)
  const stories=`<div class="stories">${itemOrder.map(i=>action('story/'+i,`<span>${avatar(i,57)}</span><small>${staff[i].name}</small>`,state.stories.includes(i)?'done':'')).join('')}</div>`
- let c=profile?`<div class="account">${avatar(u,86)}<div><h2>${p.id}</h2><b>${p.name} · ${p.role}</b><p>${p.social}</p></div></div><div class="socialLinks">${go('haven/who/'+u,'직원 프로필','ghost')+go('talk/'+u,'메시지','ghost')}</div>
+ let c=profile?`<div class="account">${avatar(u,86)}<div><h2>${p.id}</h2><b>${p.name} · ${p.role}</b><p>${snsBios[u]}</p></div></div><div class="socialLinks">${go('haven/who/'+u,'직원 프로필','ghost')+go('talk/'+u,'메시지','ghost')}</div>
  <div class="socialgrid">${sel.map(j=>go('moment/post/'+j,photo(posts[j].image,'',posts[j].text))).join('')}</div>`:
  (sub==='saved'?'<h2>저장한 게시물</h2>':single?'':stories)+(sel.length?sel.map(postHtml).join(''):noResults('다시 보고 싶은 글은 책갈피로 저장해 보세요.','moment','피드 보기'))
  return win(`<div class="social"><div class="feed">${c}</div><aside class="accounts"><h3>헤이븐 사람들</h3>${itemOrder.map(i=>go('moment/user/'+i,avatar(i,39)+`<div><b>${staff[i].name}</b><small>@${staff[i].id}</small></div>`,'rowlink')).join('')}<small>좋아요와 댓글은 이 기기에서만 보여요.</small></aside></div>`,'모먼트',tabs([['moment','피드'],['moment/saved','저장됨']],sub==='saved'?'moment/saved':'moment'))
@@ -233,7 +407,7 @@ const story=i=>{
  const p=staff[i],a=posts.find(t=>t.i===i)
  if(!state.stories.includes(i))flip('stories',i)
  const note=activityLog.momentEntry(posts.indexOf(a),'story')
- show(`<div class="storyPanel">${photo(a.image)}<div class="storyHeader">${go('moment/user/'+i,avatar(i,40)+p.id,'rowlink')}${icoBtn('dismiss','close','닫기')}</div>
+ show(`<div class="storyPanel">${photo(a.images.at(-1),'',a.alts.at(-1))}<div class="storyHeader">${go('moment/user/'+i,avatar(i,40)+p.id,'rowlink')}${icoBtn('dismiss','close','닫기')}</div>
  <div class="storyCaption"><b>${a.text}</b>${activityLog.resumeBtn(note)}${go('talk/'+i,p.name+'에게 메시지','whiteBtn')}</div>
  ${action('story/'+itemOrder[(itemOrder.indexOf(i)+9)%10],icon('back'),'prev','이전 스토리')+action('story/'+itemOrder[(itemOrder.indexOf(i)+1)%10],icon('next'),'next','다음 스토리')}</div>`,'storyDialog')
 }
@@ -258,7 +432,7 @@ function talk(){
  const thread=`<div class="threadTop">${go('talk',icon('back'),'mobileBack icon','대화 목록')}${go('haven/who/'+i,avatar(i,40)+`<div><b>${p.name}</b><small>${p.role}${r.closed?' · 자리 비움':''}</small></div>`,'rowlink')}${r.closed?'':activityLog.resumeBtn(r.journalId)}${icoBtn('call/'+i,'call','내선전화')}</div>
  <div class="bubbles" role="log" aria-label="대화 내용"><small class="chatdate">5월 23일 토요일</small>
  <div class="incoming">${avatar(i,34)}<div><div class="bubble">${p.hi}</div>${i===1?go('haven/info','입소자 생활 안내','attachment'):i===7?go('gallery','헤이븐 앨범 보기','attachment'):''}</div></div>
- ${log.map(t=>`${t.again?'<small class="chatdate later">잠시 후</small>':`<div class="outgoing"><small>${esc(t.time)}</small><div class="bubble">${esc(t.say)}</div></div>`}<div class="incoming${Date.now()-t.t<550?' justIn':''}">${avatar(i,34)}<div><div class="bubble">${esc(t.reply)}</div>${sentPhoto(t.photoId)}${t.leaving?`<div class="bubble parting">${esc(t.leaving)}</div>`:''}</div></div>`).join('')}</div>
+ ${log.map(t=>`${t.again?'<small class="chatdate later">잠시 후</small>':`<div class="outgoing"><small>${esc(t.time)}</small><div class="bubble">${esc(t.say)}</div></div>`}<div class="incoming${Date.now()-t.t<550?' justIn':''}">${avatar(i,34)}<div><div class="bubble">${esc(t.reply)}</div>${sentPhoto(t.photoId)}${talkMap(i,t.reply)}${t.leaving?`<div class="bubble parting">${esc(t.leaving)}</div>`:''}</div></div>`).join('')}</div>
  ${r.closed?`<div class="away">${activityLog.resumeBtn(r.journalId)}<small>${p.name} · 자리 비움</small>${action('resume/'+i,'잠시 후 다시 연락하기','ghost')}</div>`:`<div class="responses">${[...replyChoices(i,r),'다음에 또 연락할게'].map(t=>action('reply/'+i+'/'+encodeURIComponent(t),esc(t))).join('')}</div>
  <form data-form="talk" data-id="${i}" class="compose"><input aria-label="메시지 입력" maxlength="300" name="word" placeholder="${p.name}에게 메시지 보내기" autocomplete="off"><button aria-label="전송">${icon('send')}</button></form>`}`
  return win(`<div class="split ${open?'opened':''}"><aside><h2>대화</h2>${chatList()}</aside><section class="thread">${open?thread:`<div class="centered">${appIcon('talk')}<h2>헤이븐 메신저</h2><p>${unread().length?'새 메시지 '+unread().length+'개가 도착했어요.':'대화할 사람을 선택하세요.'}</p>${go('talk/'+(unread()[0]??2),'대화 열기','primary')}</div>`}</section></div>`,'메신저','',icoBtn('msginfo','guide','대화 안내'))
@@ -378,8 +552,595 @@ function copyLink(h=location.hash){
  else copyBox(link)
 }
 function copyBox(link){popup('링크 복사',`<input id="shareText" value="${esc(link)}" readonly>`);$('#shareText').select()}
+const placeSeed=[{"name":"헤이븐","kind":"생활","tags":"인간 보호소 마르센 재단 보호시설 생활 지원 면회","about":"마르센 재단이 운영하는 정부 인가 인간 보호시설. 생활 지원과 진료, 외출 동행을 제공한다. 거주자 보호를 위해 내부 지도와 방문 후기는 공개하지 않는다.","hours":"외부인 출입 제한 · 사전 허가제","tip":"면회는 재단을 통해 미리 신청해야 한다. 방문할 사람의 동의가 있어야 일정이 정해진다.","menu":[],"reviews":[]},{"name":"헤이븐 앞 정류장","kind":"교통","tags":"마도전차 강변선 북부 7번 버스 정류소 대중교통","about":"강변선 전차가 출발하는 언덕 위 정류장. 북부 7번 버스는 유원지와 전망대 쪽을 돌아 강변광장으로 간다.","hours":"강변선 8분 간격 · 북부 7번 12분 간격","tip":"강변광장까지 곧장 갈 땐 느티나무공원 방면 전차를 타면 된다. 버스 승강장은 가로수 건너편에 있다.","menu":[],"reviews":[["나란히걷기",4,"유원지 가는 7번은 지붕 파란 데서 타세요. 길 맞은편에도 7번이라고 써 있어서 한참 서 있었음"],["흰발양말",3,"아침에 언덕 위에서 바람이 정통으로 와요. 비 오는 날은 바깥쪽 벤치 다 젖습니다."]]},{"name":"강변광장","kind":"교통","tags":"마도전차 환승 강변선 순환 2호선 야시장 등불제 축제 막차 버스","about":"강변선과 순환 2호선이 만나는 넓은 광장. 낮에는 전차를 갈아타는 이들이 분주히 오가고 저녁엔 강 쪽 계단이 야외 객석이 된다.","hours":"막차 일~목 23:40 · 금·토 다음 날 00:40","tip":"5월 23일 등불제는 20:10부터 12분간 열린다. 수어 해설이 잘 보이는 자리와 음성 안내 수신기는 강 쪽 안내소에 물어보면 된다.","menu":[],"reviews":[["달리면늦은거",5,"시장 보고 집 갈 때 꼭 여기서 과일 한 봉지 까먹고 갑니다. 계단 맨 윗줄에 등받이 생겼네요!"],["rio_o",4,"다리 쪽 출구로 나오면 공연 끝나고 몰리는 줄 피할 수 있어요. 전차 한 대 보낼 각오는 하셔야 함."],["종이배",4,"작년엔 앞줄 앉았다가 물비린내가 좀 올라와서 중간으로 옮겼어요. 앉아서 봐도 별 다 보여요."]]},{"name":"강변 토요시장","kind":"쇼핑","tags":"주말 시장 먹거리 디저트 과일 딸기 푸딩 복숭아 타르트 야시장 포장","about":"토요일 강변에만 서는 장. 기후가 다른 마법 온실에서 자란 과일을 한자리에서 맛볼 수 있다. 서쪽 끝 빵집은 파이도 한 조각씩 싸 준다.","hours":"토 09:00~일몰 · 5월 23일 일부 매대 21:00까지","tip":"딸기 푸딩을 노린다면 11시 전, 복숭아 타르트 첫 판은 12시 30분에 맞춰 서쪽 입구로 가면 된다.","menu":[["딸기 푸딩 한 병","4,500원"],["복숭아 타르트 한 조각","5,800원"],["청포도 얼음차","3,500원"],["제철 과일 한 컵","4,000원"]],"reviews":[["한입만진짜",5,"푸딩 왜 두 개만 샀지… 딸기 밑에 부드러운 부분이 진짜 맛있는데 바닥 긁는 소리 나서 좀 민망했어요"],["ciel7",4,"상인분한테 초록 잎이 제일 신선한 거냐고 물어봤더니 잎 색은 온실 구분용이래요 ㅋㅋ 다 같은 날 땄다고"],["점심산책",3,"주스 들고 돌아다니긴 좋은데 앉아서 파이 먹을 만한 자리가 없더라구요.","이번 주부터 꽃 가게 뒤편에 긴 탁자를 두 줄 더 폈어요. 포장한 음식도 거기서 드셔도 됩니다."],["후추씨",5,"타르트는 끝부분 살짝 눌은 거 달라고 해보세요. 복숭아즙 스며들어서 바삭쫀득함."]]},{"name":"온돌찻집 모락","kind":"카페","tags":"찻집 온열 석판 전통차 라미아 좌식 구시가지 극장 골목 야간 데이트","about":"극장 골목 끝의 작은 찻집. 창가엔 높은 의자가, 안쪽엔 온기를 직접 조절할 수 있는 낮은 돌바닥 자리가 세 곳 있다.","hours":"화~일 12:00~23:30 · 주문 마감 23:00","tip":"주말 저녁에는 온돌 자리가 빨리 찬다. 라미아 둘이 함께라면 예약할 때 몸을 펼 자리가 넓은 안쪽 방을 요청하면 된다.","menu":[["볶은 밤 밀크티","6,500원"],["말린 귤껍질차","5,500원"],["생강배차 한 주전자","8,000원"],["따뜻한 꿀떡 세 알","4,500원"]],"reviews":[["똬리둘",5,"테이블 다리가 한쪽에 몰려 있길래 왜 저렇게 만들었나 했는데 둘이 들어가서 똬리 틀어 보니까 바로 이해했어요. 아 편해…"],["coco__",4,"밤 밀크티는 딱 군밤 속 파먹는 맛. 다 마시고 나니까 밑에 밤이 잔뜩 남아서 작은 숟가락 받았어요."],["막공만세",5,"공연 끝나고 손 녹이러 들렀다 꿀떡 추가하고 또 추가하고. 저녁을 여기서 해결함"],["말차콜렉터",3,"옆자리랑 커튼 하나 사이라 대화가 너무 잘 들림. 조용히 책 읽으실 분은 차라리 창가가 나아요."],["꼬리추워",4,"저녁에 그냥 가니 온돌은 만석이었어요ㅠ 두 자리 이어서도 예약되나요?","네. 일행이 많으시면 오시는 시간을 알려 주세요. 칸막이를 걷어 두면 두 자리를 같이 쓰실 수 있어요."]]},{"name":"유리별극장","kind":"문화","tags":"영화관 영화 극장 골목 소극장 심야 자막 유리별의 우체부 데이트","about":"구시가지에 남은 단관 영화관. 오래된 무대의 붉은 막이 걷히면 영화가 시작된다. 이번 주말 상영작은 〈유리별의 우체부〉.","hours":"첫 상영 10:30 · 심야 상영 금·토 23:50","tip":"종소리와 문 여는 소리까지 자막으로 보려면 시간표에서 귀 모양 표시가 붙은 회차를 고르면 된다.","menu":[["일반 관람권","11,000원"],["첫 회 관람권","7,500원"],["심야 관람권","9,000원"],["갈색설탕 팝콘","4,000원"]],"reviews":[["편지함33",5,"종소리가 매번 다르다길래 세다가 나중엔 그냥 울었어요. 끝나고 불 천천히 켜 주셔서 감사합니다…"],["파란뿔",4,"마지막 줄 오른쪽에 등받이 낮은 자리 두 개 있음. 뿔이 뒤로 나서 보통 등도 못 기대는데 여기선 편히 봤네요."],["팝콘절반",3,"의자 푹신한데 앉을 때마다 끼익ㅋㅋ 조용한 영화라 자세도 못 바꿈","삐걱이는 좌석을 찾고 있어요. 다음에 오시면 매표소에 좌석 번호 한 번만 알려 주시면 감사하겠습니다."],["두시영화",5,"관이 작아서 뒷줄 시야가 의외로 좋습니다. 대사 끊기고 문 열리는 장면에서 진짜로 뒤 돌아봄."],["필름보관함",4,"입장권 아직도 두꺼운 종이에 구멍 뚫어 줘요. 영화 제목이랑 날짜 남아서 모으는 맛이 있음."]]},{"name":"미나의 소금빵","kind":"카페","tags":"빵집 베이커리 극장 골목 새벽 포장 버터 소금빵 흡혈족","about":"흡혈족 제빵사 미나가 혼자 굽는 빵집. 문 연 시간에는 진열대에서 고르고 새벽엔 골목 옆 주방 창문에서 막 구운 소금빵을 산다.","hours":"화~일 08:00~17:00 · 새벽 판매 03:00","tip":"새벽엔 기본 소금빵만 마흔 개 굽는다. 정문에서 골목을 돌아 불 켜진 작은 창문을 두드리면 된다.","menu":[["버터 소금빵","2,800원"],["쪽파 크림 소금빵","3,800원"],["무화과 호밀빵","5,500원"],["찬 우유 한 병","2,000원"]],"reviews":[["야간반장",5,"청소 끝내고 두 개 사서 하나는 집에 가져가야지 하는데 아직 한 번도 성공을 못 했습니다."],["00시퇴근희망",5,"새벽 세 시 칠 분에 갔더니 딱 제 앞에서 끝남. 다음날은 열 분 일찍 가서 샀어요. 밑바닥이 과자예요 과자"],["베리언니",3,"쪽파 맛있는데 크림이 제 입엔 좀 달았어요. 플레인이 더 취향."],["빈봉투",4,"일반 영업시간에도 갓 나온 거 사고 싶어요. 아침 첫판 말고 언제 나오나요?","보통 열한 시 반에 한 번 더 나와요. 제가 반죽 보느라 십 분쯤 늦을 때는 창문에 작은 종을 달아 둡니다."],["손난로대용",5,"아들이랑 반 갈랐는데 둘 다 바닥 먹겠다고 다퉜어요. 다음부턴 세로로 잘라야지."]]},{"name":"파스타집 올리오","kind":"식당","tags":"구시가지 양식 파스타 저녁 점심 혼밥 데이트","about":"구시가지 구두 수선집 자리에 들어선 여덟 테이블짜리 식당. 주방을 마주 보는 긴 식탁에 앉으면 주문한 면이 뽑혀 나오는 게 보인다.","hours":"수~월 11:30~21:30 · 쉬는 시간 15:00~17:00","tip":"점심 열두 시 전이면 예약 없이도 앉기 편하다. 산초 향이 강한 메뉴는 주문할 때 양을 조절할 수 있다.","menu":[["바지락 마늘 스파게티","14,000원"],["산초 레몬 생면","15,000원"],["오래 끓인 소고기 라구","17,000원"],["접시에 구운 감자 뇨키","16,000원"]],"reviews":[["오늘은외식",5,"애가 밖에서는 감자 안 먹는데 뇨키를 제 접시에서 일곱 개나 가져갔어요. 제 건 세 개 남고요."],["파란접시",3,"바지락 양도 많고 면도 좋은데 간은 꽤 세요. 빵 추가해서 겨우 맞춰 먹음.","다음에는 주문할 때 간을 약하게 해 달라고 말씀해 주세요. 바지락 육수를 조금 덜 졸여 드릴게요."],["면이면다좋아",5,"산초 레몬 누가 생각한 조합이죠? 첫입은 어라 싶다가 접시 들고 소스까지 먹고 싶어짐"],["한명인데요",4,"혼자 갔는데 긴 테이블 끝에 딱 한 자리 남아 있었어요. 주방에서 면 뽑는 분이랑 세 번 눈 마주침 ㅎ"],["느린점심",4,"라구 시키고 흰 셔츠에 한 방울 튀자마자 말없이 앞치마 주심. 다음엔 처음부터 받을게요."]]},{"name":"옛 돌다리","kind":"문화","tags":"인어 합창단 수중 음악회 공연 산책 보행자 다리 강변 강변길","about":"강 남북의 책방길을 잇는 보행자 전용 다리. 인어 합창단이 공연할 때는 물속 금속판의 떨림이 다리 난간을 통해 전해진다.","hours":"상시 개방 · 다음 공연 5월 24일 14:00","tip":"다리 중간 파란 끈이 묶인 곳에 귀를 대면 노래가 잘 들린다. 낮은 난간 쪽에서도 들을 수 있다.","menu":[["다리 통행","0원"],["수중 합창 관람","0원"]],"reviews":[["오래된라디오",5,"위에선 바람 소리밖에 안 나는데 귀를 딱 붙이니까 베이스가 먼저 들리더라고요. 이게 되네."],["강건너회사원",4,"평소엔 느긋하게 걷기 좋아요. 공연 시간엔 다들 멈춰서서 자전거 끌고 지나가기도 빠듯합니다."],["시루엄마",5,"꼬마가 박수 친다고 난간을 통통 두드리니까 밑에서 손을 흔들어 주셨어요. 내일 또 오자네요."]]},{"name":"중앙역","kind":"교통","tags":"전차 마도전차 강변선 순환 2호선 환승 버스 천익족 착륙장 분실물센터","about":"도심 마도전차와 버스가 모이는 환승역. 역 옥상에 천익족 착륙장이 있고 대합실 한쪽에는 분실물센터가 있다.","hours":"막차 환승 8분 대기 · 분실물센터 첫차~막차","tip":"옥상 착륙장 한 곳이 방수 공사 중이다. 5월 25일 첫차 전까지는 중앙도서관 옥상에 내려 걸어오는 편이 빠를 수 있다.","menu":[],"reviews":[["잔여깃털",2,"출근 시간에 공중에서 열 분 넘게 대기했어요. 그 시간에 걸었으면 커피도 샀겠다…"],["쪼꼬별",5,"손잡이에 긁힌 자국 하나 있는 우산 찾으러 갔는데 진짜 비슷하게 생긴 것끼리 따로 모아 두셨더라구요. 덕분에 찾았어요!"],["건너편두번째",4,"환승할 때 위로 올라갈 필요 없어요. 전차에서 내려서 같은 층 노란 줄 따라가면 됨."]]},{"name":"중앙도서관","kind":"문화","tags":"책 독서 열람실 장기 대출 청음실 정령 옥상 착륙장","about":"햇살이 깊이 들어오는 열람실과 작은 청음실이 있는 시립 도서관. 장기 연구용 책은 따로 보관하고 같은 책을 읽을 수 있게 열람본을 남겨 둔다.","hours":"화~일 09:00~21:00 · 옥상 착륙장 별도 개방","tip":"다음 달부터 청음실에서 계절마다 달라지는 정령의 목소리를 들을 수 있다. 창가 열람석은 평일 오후가 한산하다.","menu":[["자료 열람","0원"],["회원증 첫 발급","0원"],["청음실 이용","0원"]],"reviews":[["책갈피분실",5,"예약한 소설 찾으러 갔다가 반납 수레에 꽂힌 다른 소설에 낚여서 세 시간 읽다 옴. 사서님 추천 코너보다 수레가 더 위험해요."],["녹슨잉크",4,"30년 대출 기사 보고 왔는데 다 되는 건 아니고 연구용으로 정해진 책만 된대요. 저는 평범하게 빌려 갑니다."],["margin_09",3,"창가가 예쁘긴 한데 오후에 햇빛이 딱 눈높이로 들어옴. 노트북 하실 분은 안쪽 추천."],["다람이네",5,"어린이실에 꼬리 빼는 구멍 있는 작은 의자 있어요! 애가 이제 여기서만 책 읽겠대요."]]},{"name":"시립미술관","kind":"문화","tags":"미술관 전시 관람 그림 초상화 녹색 옷을 입은 용 로안 데이트","about":"옛 극장과 화실에서 건너온 그림을 모은 미술관. 2층 초상화실에서는 1756년작 〈녹색 옷을 입은 용〉과 그날의 의상 대여 장부를 나란히 볼 수 있다.","hours":"화~일 10:00~18:00 · 금·토 20:00까지","tip":"입장은 문 닫기 30분 전까지. 작은 글씨나 그림을 자세히 보고 싶다면 안내 데스크에서 확대경을 빌릴 수 있다.","menu":[["상설전","0원"],["특별전 〈무대 뒤의 화가들〉","8,000원"],["음성 안내기","2,000원"]],"reviews":[["눈좋은편",5,"맨 아래 단추 자리 실 두 가닥 찾았어요 ㅋㅋ 옆에서 똑같이 찾던 모르는 분이랑 하이파이브함"],["발걸음수집가",4,"초상화 앞만 줄 길고 뒤에 배경화 방은 텅 비었어요. 다리 그린 대형 그림이 저는 제일 좋았습니다."],["지우개가루",3,"안내기 소리 작고 중간중간 끊겨요. 글로 읽는 게 빨랐음.","이어폰 단자가 느슨한 기기 두 대를 교체했습니다. 관람 중 불편하시면 각 층 직원에게 바로 교환을 요청해 주세요."],["단추한개",5,"기념품점에 초상화 엽서랑 그림 속 은단추를 따로 팔아요. 진짜 장사 잘한다. 둘 다 샀습니다."]]},{"name":"시청 앞 시계탑","kind":"문화","tags":"광장 약속 장소 종소리 시청 악기점 벤치 시계","about":"둥근 돌계단 위에 선 네 면짜리 시계탑. 시간마다 종이 울린다. 광장 동쪽은 악기점이 모인 상가, 서쪽은 벤치가 늘어선 그늘길이다.","hours":"바깥 광장 상시 개방 · 탑 내부 출입 제한","tip":"여럿이 만날 때는 시청을 바라보고 서쪽 벤치나 동쪽 악기점 중 한 곳을 정해 두는 편이 좋다.","menu":[],"reviews":[["12시1분",5,"열세 번 친다길래 점심마다 세어 봤던 사람입니다. 악기점 피아노 빠지고 나니까 정확히 열두 번이에요. 섭섭하네"],["거리의화음",4,"한 시간에 한 번씩 길에서 다 같이 고개 들어 보는 게 재밌어요."],["감각예민",3,"정각에 바로 아래 서 있다가 귀 떨어지는 줄… 종 울릴 땐 길 건너 빵집 정도 거리가 적당해요."]]},{"name":"물빛수족관","kind":"문화","tags":"아쿠아리움 수족관 바다 해파리 수중 터널 체험 데이트 실내","about":"수변공원 지하로 이어지는 수족관. 강에서 바다로 내려가는 순서로 전시를 따라가면 은빛 물고기 떼가 도는 둥근 터널과 해파리 방이 나온다.","hours":"매일 10:00~20:00 · 입장 마감 19:00","tip":"가오리 먹이 주기 해설은 11시와 15시. 큰 수조 정면보다 오른쪽 반 층 아래에서 가오리 배가 잘 보인다.","menu":[["성인 입장권","23,000원"],["어린이 입장권","15,000원"],["해설사 동행 관람","5,000원"],["연간 이용권","68,000원"]],"reviews":[["유리너머",5,"터널 지날 때 가오리가 남친 머리 위에 딱 붙어서 찍혔어요. 올해 건진 사진 중 최고"],["야광우산",4,"해파리 방 안쪽에 앉는 데가 있어요. 조명 바뀌는 거 보다가 약속 시간 늦을 뻔."],["버블티얼음적게",3,"주말엔 유모차가 많아서 터널 진입부터 천천히 이동해요. 표값 생각하면 한 바퀴로 끝내기 아쉬웠음.","터널 출구 왼쪽에 첫 전시실로 돌아가는 길이 있어요. 퇴장하시기 전까지는 몇 번이든 더 보셔도 돼요."],["물속에서옴",5,"인어라 친구들이 여길 왜 돈 내고 가냐고 하는데 친구들아 너네도 숲 사진전 가잖아… 민물고기 해설 재밌었습니다."],["시작은구경",4,"기념품 가게에 가오리 뒤집으면 담요 되는 인형 있어요. 아이 하나 저 하나 사 왔습니다."]]},{"name":"느티나무공원","kind":"자연","tags":"북부 수목 산책 잔디 피크닉 나들이 공원 나무 그늘","about":"언덕 아래 큰 느티나무를 가운데 둔 공원. 강을 따라 걷는 낮은 길과 잔디밭을 돌아 제자리로 오는 둥근 길이 나뉜다.","hours":"상시 개방 · 잔디밭 08:00~20:00","tip":"잔디밭 동쪽 물 마시는 곳에서 출발하면 계단 없이 한 바퀴 돌 수 있다. 천천히 걸어서 20분쯤 걸린다.","menu":[],"reviews":[["난걷기만해",5,"큰 나무 아래가 바람 제일 잘 들어요. 도시락 다 먹고 누웠다가 친구랑 둘 다 잠들었어요."],["새소리줍기",4,"일찍 가면 느티나무 구멍에서 새끼 새들이 머리 내밀고 밥 기다려요. 망원경 있으면 꼭 챙겨 가시길."],["돗자리빌려줘",3,"비 온 다음날은 해가 떠도 잔디 축축해요. 바지 갈아입으러 집에 다녀옴 ㅠ"]]},{"name":"리브레몰","kind":"쇼핑","tags":"복합 쇼핑몰 백화점 의류 맞춤 수선 날개 뿔 꼬리 실내 푸드코트","about":"신시가지의 다섯 층짜리 쇼핑몰. 2층 옷 매장 한쪽에 날개 틈과 꼬리 구멍을 맞추는 수선실이 있다. 최상층 식당가에선 광장이 내려다보인다.","hours":"매일 10:30~21:00 · 식당가 22:00까지","tip":"수선실은 저녁 7시에 접수를 닫는다. 옷을 사기 전에도 수선 가능한 원단인지 먼저 물어볼 수 있다.","menu":[["일반 바지 기장 수선","5,000원"],["꼬리 트임 수선","9,000원"],["날개 덮개 단추 추가","12,000원"],["물품 보관함 3시간","2,000원"]],"reviews":[["구름접기",5,"셔츠 등판 구멍 맞춰 주실 때 날개를 접었다 폈다 세 번이나 시키시더니 진짜 하나도 안 당김."],["주머니없음",4,"수선 맡기고 밥 먹고 오니 완료. 영수증에 대기 번호 있으니 저처럼 버리지 마세요."],["o_o7",3,"주말 푸드코트 테이블 잡기가 별 따기예요. 트레이 든 상태로 두 바퀴 돌았어요.","주말 점심에는 안쪽 행사장도 식사 공간으로 열고 있습니다. 물 마시는 곳 옆 유리문으로 들어오시면 돼요."],["검은뿔짧은뿔",4,"모자 가게 거울이 커서 뒤쪽 뿔까지 다 보이는 게 좋습니다. 쓸 수 있는 모자는 두 개뿐이었지만…"]]},{"name":"동쪽탑 전망대","kind":"문화","tags":"전망대 야경 일몰 도시 강변 데이트 노을 망원경","about":"도시 동쪽 끝에 솟은 옛 관측탑. 유리 전망층에서 강이 굽어지는 곳과 구시가지 지붕들을 한눈에 볼 수 있다. 맑은 날에는 옥상도 개방한다.","hours":"매일 11:00~22:00 · 마지막 승강기 21:20","tip":"일몰 30분 전에는 서쪽 창가부터 찬다. 유리 반사가 신경 쓰이면 기념품점 옆 바깥 계단으로 올라가면 된다.","menu":[["성인 입장권","9,000원"],["어린이 입장권","5,000원"],["고정 망원경 3분","500원"]],"reviews":[["16층사는용",4,"비행할 땐 바람에 눈도 제대로 못 뜨는데 여긴 앉아서 노을 다 봤어요. 이런 게 좋구나."],["초점은어디에",5,"카메라 렌즈를 유리에 거의 붙이고 찍으면 실내 불빛 안 비쳐요. 강 위 전차가 빛 한 줄로 찍힘!"],["단둘이",3,"해 질 때쯤 맞춰 갔더니 승강기 줄에서 이미 해가 졌어요. 야경도 예쁘긴 하네요."]]},{"name":"도심 온실","kind":"자연","tags":"유리 온실 식물원 정원 꽃 달빛종 야간 관람 사진 산책","about":"식물원길에 나란히 선 유리 온실 세 동. 건물마다 온도와 습도가 다르다. 해가 지면 푸른 달빛종이 꽃잎을 펴는 구역부터 조명을 낮춘다.","hours":"화~일 09:00~18:00 · 5월 23일 야간 개방 21:30까지","tip":"이번 토요일 달빛종은 일몰 30분 뒤부터 한 시간쯤 핀다. 꽃이 도로 오므라들 수 있어 빛 마법과 플래시는 꺼 둬야 한다.","menu":[["온실 관람","3,000원"],["야간 입장권","4,000원"],["주말 화분 심기","7,000원"]],"reviews":[["흙묻은앞치마",5,"꽃 보러 갔다가 식충식물 앞에서 40분 있었어요. 입 꼭 다문 애 옆에 오늘 벌써 먹었다는 팻말 붙어 있음 ㅋㅋ"],["필름두장",4,"달빛종은 정면도 예쁜데 맞은편 유리에 비친 걸 같이 보면 두 배로 반짝거려요."],["차가운안경",3,"열대관 들어가자마자 안경에 김 확 서립니다. 일행 따라가다 식물 이름표에 인사함."],["풀잎엽서",5,"어머니가 기르는 난초 이름을 몰라서 직원분께 사진 보여 드렸더니 같은 난초 있는 데까지 데려다주셨어요. 감사해요."]]},{"name":"야간 순환진료소","kind":"생활","tags":"지역 순환 진료소 병원 야간 진료 의료 흡혈족 대기실","about":"지역 의료진이 돌아가며 밤 진료를 맡는 구시가지 진료소. 접수창구 옆에는 빛이나 소리에 민감한 방문객을 위한 별도 대기실이 있다.","hours":"매일 20:00~다음 날 06:00","tip":"조용한 대기실은 접수할 때 요청하면 된다. 안에서는 호출음 대신 번호가 켜지는 작은 표시판으로 순서를 확인한다.","menu":[],"reviews":[["소등후",5,"야간 근무 마치고 들렀어요. 대기실 불이 어두워서 편했고 제 번호 놓칠까 봐 걱정했는데 문 옆까지 와서 불러 주셨어요."],["교대두번",4,"새벽 한 시쯤엔 앉을 자리 꽉 찼어요. 동행은 맞은편 긴 의자에서 기다릴 수 있습니다."]]},{"name":"강변수영장","kind":"생활","tags":"수영 물놀이 야외 인어 천익족 그늘 파라솔 샤워실 운동","about":"강변공원 안에 올해 문을 연 야외 수영장. 날개를 말릴 수 있는 넓은 평상과 바닥을 촉촉하게 유지하는 인어 휴게 구역이 있다.","hours":"매일 08:00~19:00 · 마지막 입장 18:00","tip":"개장 첫 주 오전에는 입장권을 사기 전에 시설을 둘러볼 수 있다. 그늘이 드는 평상은 나무 옆부터 찬다.","menu":[["성인 하루 이용권","8,000원"],["어린이 하루 이용권","4,000원"],["큰 수건 대여","2,000원"],["파라솔 한 자리","5,000원"]],"reviews":[["세바퀴만",4,"아침에 운동하러 다녀왔어요. 강 쪽 맨 끝 레인에서 숨 쉬려고 고개 돌리면 전차 지나가는 게 보여요."],["물기촉촉",5,"인어 휴게실 써 보고 후기 남겨요. 바닥에 계속 물이 얕게 흐릅니다. 꼬리 끝만 따로 물에 담그고 있을 필요 없어서 편해요."],["내깃털내가",4,"날개 걸리던 그늘막 사라졌네요!! 대신 맨발로 평상까지 갈 때 바닥이 좀 뜨거웠어요."],["유월준비",3,"수건 대여하는 데랑 반납하는 데가 반대쪽이에요. 집 가다 말고 다시 한 바퀴 돌았네요.","갈아입는 곳 앞에도 반납 바구니를 놓았습니다. 다음번엔 나오시면서 바로 넣어 주세요."]]},{"name":"강변식당 여울","kind":"식당","tags":"강변 남단 레스토랑 양식 스테이크 저녁 데이트 기념일 예약 야경","about":"강 쪽으로 길게 난 창을 따라 둘이 앉는 자리가 이어진다. 화덕에 구운 채소와 생선을 내고 저녁엔 두 사람이 나눠 먹는 코스도 준비한다.","hours":"화~일 12:00~22:00 · 쉬는 시간 15:00~17:30","tip":"나란히 앉아 강을 보려면 창가, 마주 앉아 이야기하려면 안쪽 둥근 탁자를 예약하면 된다. 코스 주문은 20시까지다.","menu":[["허브를 넣은 통생선 구이","26,000원"],["화덕 채소와 따뜻한 치즈","15,000원"],["안심 스테이크","35,000원"],["저녁 코스 2인","88,000원"],["배와 로즈메리 탄산수","6,000원"]],"reviews":[["한달에한번",5,"예약할 때 처음 만난 날짜 여쭤보신 이유가 있었네요. 디저트 접시에 초콜릿으로 적어 주셨어요. 남편은 제가 따로 부탁한 줄 알아요.","그날 두 분이 같은 색 옷 입고 오신 거 기억나요. 사진 예쁘게 나왔길 바라요!"],["river03",4,"둘이 어디 앉을까 고민하다 창가로 했어요. 밥 먹으면서 지나가는 배에 이름 붙이느라 시간 다 감."],["대식가둘",3,"코스는 천천히 나와요. 7시에 앉아서 디저트 먹고 보니 거의 9시. 뒤에 영화 잡아 두실 분 참고."],["한접시더",5,"고기보다 채소가 더 맛있어요. 특히 까맣게 그을린 양배추에 그 치즈… 이거만 단품으로 한 번 더 시켰습니다."],["흠흠",4,"통생선 반 갈라서 가시 다 발라 주셨어요. 껍질 파삭하고 속 촉촉. 탄산수는 로즈메리 향이 꽤 세요."]]},{"name":"한 조각의 오후","kind":"카페","tags":"디저트 케이크 과일 파르페 강변 북단 커피 포장 데이트","about":"옛 돌다리 북쪽의 디저트 가게. 매일 다른 과일로 케이크를 만들고 주문을 받으면 유리잔에 파르페를 쌓기 시작한다.","hours":"수~월 11:00~20:30 · 파르페 주문 19:30까지","tip":"잘라 파는 케이크는 입구 오른쪽 진열장에 있다. 돌다리 산책길에 가져갈 땐 보냉 포장을 따로 요청할 수 있다.","menu":[["백도 생크림 케이크","7,200원"],["검은 체리 파르페","11,000원"],["소금 캐러멜 푸딩","5,200원"],["진한 찬 커피","4,500원"],["살구 아이스티","5,000원"]],"reviews":[["스푼길이",5,"체리 파르페 밑에 또 체리 있어요. 친구랑 위에 거 하나씩 나눠 먹고 마지막 하나 누가 먹을지 가위바위보함"],["단거잘못먹음",4,"백도 케이크 크림이 거의 안 달아서 좋아요. 빵보다 복숭아가 더 두껍던데요?"],["창가수집중",3,"테이블이 너무 작아요. 파르페 두 개 음료 두 잔 올리니까 가방은 무릎에 두고 먹었습니다.","벽 쪽에 접이식 바구니를 두었어요. 자리까지 가져가서 쓰셔도 됩니다."],["이름뭐하지_",5,"푸딩 두 개 사 와서 냉장고에 넣어뒀는데 동생이 자기가 둘 다 먹고 빈 병은 왜 도로 넣어놓는 거지"],["0119",4,"비 오는 날 창가 앉으면 돌다리 건너는 우산들 구경하기 좋아요. 다만 커피가 진짜로 진합니다."]]},{"name":"바람개비 유원지","kind":"문화","tags":"놀이공원 유원지 대관람차 회전목마 야간 놀이기구 데이트 나들이","about":"언덕 위의 오래된 놀이공원. 강 쪽 대관람차는 해가 질 무렵부터 바람개비 모양으로 불을 밝힌다. 입장만 하고 놀이기구 표는 따로 사도 된다.","hours":"평일 11:00~20:00 · 주말 10:00~22:00","tip":"대관람차는 문 닫기 30분 전에 타는 줄을 닫는다. 뿔이나 날개가 닿을까 걱정되면 입구의 모형 좌석에 미리 앉아 볼 수 있다.","menu":[["입장권","5,000원"],["종일 자유이용권 입장 포함","32,000원"],["대관람차 1회","6,000원"],["회전목마 1회","3,000원"],["공중그네 1회","4,500원"]],"reviews":[["놀이기구못탐",5,"저는 가방 지키고 친구들 타는 거 찍어 주는 담당인데요. 입장권만 사서 들어갈 수 있는 거 너무 좋습니다."],["바람이분다",4,"해 질 때 관람차 타려고 했는데 줄 서다 해 다 져서 망했다 싶었거든요. 야경 보니 이게 맞았음"],["접은날개",5,"일행이랑 같이 탈 수 있는 널찍한 칸이 있어요. 관람차 두 칸만 보내면 바로 탈 수 있대서 기다렸더니 날개 접고도 넉넉하더라고요."],["고소공포증",3,"공중그네 생각보다 엄청 높이 올라가요. 누가 애들용이라고 했냐…"],["박하구슬",4,"회전목마에 유독 늑대 한 마리만 위아래로 안 움직이던데 원래 그런 건가요?","네, 회색 늑대와 흰 사슴은 높이가 그대로예요. 움직이는 쪽을 원하시면 갈색 말이나 검은 늑대를 찾아 주세요."]]},{"name":"책방 갈피","kind":"쇼핑","tags":"서점 중고책 독립서점 소설 헌책방 독서 문구 구시가지","about":"시청 쪽 책방길 끝 작은 서점. 새 책 옆에 같은 제목의 옛 판본을 꽂아 둔다. 헌책에서 나온 주인 없는 책갈피는 계산대 옆에 모아 둔다.","hours":"화~일 11:00~21:00 · 목요일 22:00까지","tip":"절판된 책을 찾는다면 제목과 함께 기억나는 표지 색이나 그림을 말해 보자. 지하 창고에 따로 둔 구판까지 찾아 준다.","menu":[["헌책 문고본","3,000원"],["손제본 빈 노트","8,500원"],["압화 책갈피","2,500원"],["선물 포장","1,000원"]],"reviews":[["초판병",5,"할머니가 어릴 때 읽던 동화책 찾았어요. 파란 지붕에 창문 셋이라고만 말씀드렸는데 바로 사다리 갖고 오심…"],["독자77",4,"같은 소설인데 예전 판은 주인공이 존댓말 쓰더라고요. 그런 거 비교하다가 두 권 사 버렸습니다."],["저녁여덟시",5,"늦게까지 여는 목요일이 좋아요. 사장님도 책 읽으셔서 한 시간 내내 눈치 안 보고 골랐어요."],["작은가방큰책",3,"통로가 좁은 편이라 날개 큰 분들 둘이 비켜 가긴 어려울 듯. 짐 맡아 주시는 건 좋았어요.","입구 옆에 짐 두실 곳이 있어요. 큰 책 상자들은 지하로 내렸으니 다음에는 조금 더 편하게 둘러보실 수 있을 거예요."]]},{"name":"향신료 식탁","kind":"식당","tags":"이국 음식 남부 가정식 향신료 양고기 납작빵 커리 채식 강변 남단","about":"남쪽 항구에서 온 남매가 운영하는 식당. 주문이 들어오면 화덕 벽에 납작빵을 붙여 굽는다. 식탁 한쪽엔 향이 다른 가루 세 가지가 놓여 있다.","hours":"수~월 11:30~22:00 · 주문 마감 21:00","tip":"향신료에 익숙하지 않다면 주문 전에 작은 향 통을 열어 보고 고를 수 있다. 고수를 빼거나 매운 소스를 따로 받는 것도 가능하다.","menu":[["훈연 양고기 꼬치 한 접시","18,000원"],["병아리콩 토마토 커리","12,000원"],["버터 납작빵","3,000원"],["향신료 볶음밥","13,500원"],["민트 요구르트","4,000원"]],"reviews":[["항구사람",5,"본가에서 보내 준 양념 다 떨어져서 우울했는데 여기서 고향 맛 찾았어요. 꼬치에 빨간 가루 꼭 뿌리세요."],["매운거가능",3,"가루 맵기 주의… 제 닉네임을 반납합니다. 요구르트 두 잔 마심.","빨간 뚜껑은 아주 매워요. 다음에는 고소한 노란 뚜껑부터 조금씩 맛보세요."],["콩도좋아",5,"채식하는 친구랑 둘이 가서 병아리콩 커리랑 빵 추가했어요. 나중에 둘 다 말없이 접시 닦고 있었음."],["팔꿈치",4,"양고기 냄새에 민감한데 레몬 같이 짜니까 괜찮았어요. 옷에 화덕 향 배는 건 감안하셔야 할 듯."],["빵은세장",4,"빵이 제 얼굴보다 커서 한 장이면 되겠지 했는데 꼬치가 나오기도 전에 다 먹었어요. 뜨거울 때 찢어 드세요!"]]},{"name":"등불언덕","kind":"자연","tags":"야경 산책 데이트 야간 등불제 강변 축제 종이별 노을 전망","about":"북부 능선로에서 강 쪽으로 툭 트인 풀밭. 옛 돌다리와 강변광장 사이를 한눈에 내려다볼 수 있어 등불제 날이면 돗자리를 든 이웃들이 모인다.","hours":"상시 개방 · 5월 23일 등불제 20:10~20:22","tip":"해가 지면 바람이 차다. 얇은 겉옷을 챙기고 종이별이 떠오르기 20분 전쯤 낮은 돌담 앞에 자리를 잡으면 좋다.","menu":[],"reviews":[["언덕아랫집",5,"작년에 광장에선 별 몇 개만 봤는데 여기 올라오니 강 한가운데 모양이 다 보이더라고요. 올해도 여기서 볼 예정!"],["가벼운외투",4,"벤치는 세 개뿐이고 잔디 끝으로 갈수록 기울어요. 물병 내려놨다 한참 따라감."],["담요두장",5,"사람들 다 강 쪽 보고 있는데 한 번만 뒤 돌아보세요. 노을 질 때 언덕 너머 지붕이 전부 분홍색이에요."]]}]
+const threadSeed=[{"cat":"잡담","nick":"야시장알바","title":"지금 강변에서 감자튀김 들고 있는 분들","text":"위에 봐요\n\n갈매기 한 마리 각 재고 있어요 진짜로","comments":[["치즈추가","아까 내 거 가져간 애 아직 배고프냐"],["ㅇㅇ","야시장 열린 거 쟤네가 제일 먼저 앎"],["야시장알바","방금 손님이 그래서 두 개 사가셨대요 하나 뺏길까 봐 ㅠ",true]]},{"cat":"후기","nick":"후추통","title":"어제 그 빵집 알바생한테 번호 물어봄","text":"어제 여기서 묻지 말라길래 그냥 집에 갔거든\n근데 오늘 또 가니까 어제 봉투 확인 안 해 보셨어요? 이래서 ????? 함\n\n빵 봉투 버린 사람 나야\n거기다 번호를 적어 주셨대\n\n이번엔 내 폰에 바로 찍어달라 했다 얘들아","comments":[["구운밤","미친 이게 되네"],["집가자","니가 뭘 물어봐 글 제목 사기잖아ㅋㅋㅋㅋㅋㅋ"],["후추통","번호 다시 알려 주실 수 있냐고 내가 물어봤으니까 암튼 맞음",true],["오후세시","그럼 어제 너 뒤에 줄 서 있던 사람은 뭔 죄냐 괜히 우리한테 욕먹었네"],["후추통","그니까 ㅠ 그분은 진짜 빵만 사러 오신 거였는데",true]]},{"cat":"질문","nick":"눈금자","title":"인간도 귀 움직일 수 있대 이거 진짜야?","text":"동생이 어제 학교에서 배웠다는데\n귀가 어디가 어떻게 움직인다는 거임?? 머리카락까지 같이?","comments":[["깃털빗","다 되는 건 아니고 되는 사람은 뒤로 쫌 당길 수 있댔음"],["눈금자","아 난 또 소리 나는 쪽으로 돌아가는 줄 알았네",true],["청사과","나도 이거 듣고 한참 거울 봤잖아. 나 엘픈데 난 안 돼…"]]},{"cat":"잡담","nick":"우리집막내","title":"아빠가 가족 단톡에 이별 통보함","text":"그동안 고마웠다\n밥 잘 챙겨 먹고\n더 좋은 사람 만나렴\n\n이렇게 딱 세 줄 보내시고 전화도 안 받으시는 거야\n우리 셋 다 놀라서 본가 달려갔더니 소파에서 주무시고 계심\n알고 보니 드라마 보다가 자막 틀린 거 방송국에 보내겠다고 대사 받아 적어 놓으신 거였어\n아니 제발 메모장에 쓰세요","comments":[["ㅇㅇ","더 좋은 자식 만나세요"],["집가자","ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ"],["고사리","우리 엄마는 장 볼 거 나한테 적어 보냄. 혼자 있는 방 만들어 드렸더니 거긴 보내도 대답이 없대"],["우리집막내","근데 그건 좀 귀여우시다",true]]},{"cat":"정보","nick":"지퍼고장","title":"수중 음악회 내일 가는 사람들 안경 조심해","text":"난간에 귀 대고 듣다가 안경 흘림…\n다행히 밑에 계신 분이 건져 주셨는데 그분이 자긴 오늘만 세 번째래. 내일은 끈 달고 간다.","comments":[["한쪽렌즈","또 가게?"],["지퍼고장","안경 건지느라 마지막 곡을 못 들었어",true],["생강","밑에서 안경 번쩍 들었을 때 다 같이 박수 친 게 너였냐ㅋㅋ"]]},{"cat":"고민","nick":"무지양말","title":"회사에서 내 꼬리 만지는 분 어떻게 하지","text":"우리 팀은 아니고 가끔 일 도와주시는 옆 팀 선배님인데요. 평소에 제가 많이 신세 지는 분이라 더 말을 못 하겠어요.\n처음엔 엘리베이터 문에 낄까 봐 잡아 주시나 했는데 이젠 제 자리 오실 때마다 슥슥 쓰다듬고 가세요. 어제는 빗도 하나 사 오셨어요…\n\n저한테 잘해 주시는 거 아는데 발소리만 들려도 의자 밑으로 꼬리부터 넣게 돼요. 월요일에 말씀드리려고 하는데 빗은 돌려드리는 게 좋을까요?","comments":[["밀크티","쓰다듬는 건 진짜 왜 그러냐;;;"],["보리콩","전 선물 감사합니다 근데 저 꼬리 만지는 거 불편해요 하고 얘기했어요. 그분도 놀라시더니 바로 미안하다고 하셨구요."],["무지양말","그렇게 짧게 해도 되겠죠? 글 쓰기 전에 혼자 연습하다가 말이 너무 길어져서요ㅠㅠ",true],["흰귀","난 빗 돌려드릴래. 줬는데 왜 안 써? 하실 수도 있잖아"]]},{"cat":"잡담","nick":"ㅇㅇ","title":"전차에서 졸다가 뿔에 남의 장바구니 걸림","text":"그분 내리실 때 나까지 기립함","comments":[["동그라미","ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ"],["그냥가세요","절묘하게 손잡이에 들어갔나 보네"],["ㅇㅇ","눈 뜨자마자 대파랑 눈 마주침",true]]},{"cat":"질문","nick":"달팽","title":"헤이븐에 책 보내 본 분 계실까요?","text":"작은 서점 하고 있어요. 책 정리하다가 이 지역 골목이나 가게들 사진으로 소개한 책이 몇 권 나왔거든요. 헤이븐에 사시는 분들이 외출하실 때 참고하면 좋을 것 같은데 중고도 받나요?\n낙서는 없고 책등이 조금 바랬어요.","comments":[["책먼지","헤이븐 쪽은 잘 모르겠고 전에 다른 데 기증할 땐 제목이랑 출판 연도 목록 먼저 보내 달라셨어요."],["시장고양이","혹시 파란 표지에 구두 가게 그림 있는 책인가요? 저 그거 보고 국숫집 찾아갔다가 거기 지금 치과라서 스케일링 받고 왔어요"],["달팽","네 그거 맞아요 ㅠㅠ 출판 연도부터 다시 봐야겠네요. 답변 감사합니다.",true],["유자","치과로 바뀐 것까진 알겠는데 왜 받고 오신 거예요ㅋㅋㅋㅋ"]]},{"cat":"후기","nick":"식빵테두리","title":"동네 재봉집에서 맞춘 날개 구멍 단추 후기","text":"입고 나서 등 뒤로 팔 꺾어서 잠그던 거 겨드랑이 옆으로 빼달라 했음. 양쪽 하나씩만 채우면 끝\n\n오늘 입어보고 기분 좋아서 옷장에 있는 셔츠 다 들고 갔다가 견적 듣고 일단 두 장 놓고 옴","comments":[["파도","혹시 옆구리에 배기진 않음?"],["식빵테두리","납작한 거 달아 주셔서 괜찮아. 근데 내 건 품이 좀 커",true],["ㅇㅇ","우리 엄마 맨날 옷 잠가 줄 사람 없으면 어쩔래 이러시는데 이거 보여드려야지"]]},{"cat":"잡담","nick":"라떼반샷","title":"내가 먹으려고 산 딸기 푸딩 지금 냉장고에 없음","text":"용의자 1. 아침에 집에 없던 동생\n용의자 2. 뚜껑에 묻은 거까지 긁어먹는 소리 내가 다 들었는데 절대 아니라고 하는 엄마","comments":[["사과한쪽","엄마가 아니라 그 시간에 엄마 몸에 들어가 있던 나쁜 정령임"],["정령학과","저희도 억울해요",true],["라떼반샷","방금 온 문자 “엄마가 나중에 두 개 사줄게”"]]},{"cat":"질문","nick":"ㅇㅇ","title":"너넨 애인이랑 전차 탈 때","text":"자리가 딱 두 개 있는데 떨어져 있으면 각자 앉냐 그냥 같이 서서 가냐","comments":[["솜빵","몇 정거장인데"],["ㅇㅇ","열여덟",true],["매일지각","모르는 사이로 가자"]]},{"cat":"정보","nick":"현관앞화분","title":"구시가지 극장 쪽에서 열쇠 잃어버리신 분","text":"약국 앞 화단에 있던 거 극장 매표소에 맡겨 놨어요. 은색 열쇠 두 개에 뜨개 인형 달려 있습니다. 인형이 무슨 동물인지는 가서 직접 말씀하시면 될 것 같아요.","comments":[["호떡누르개","어 잠시만요 저일 수도 있어요 혹시 인형에 목도리 있었나요?"],["현관앞화분","네 연두색이요!",true],["호떡누르개","찾았어요!!! 저희 할머니가 떠 주신 건데 진짜 너무 감사합니다 ㅠㅠㅠ"],["새벽버스","그래서 뭔 동물이었어요"],["호떡누르개","할머니는 용이라고 하셨어요. 매표소 직원분은 브로콜리인 줄 아셨대요",true]]},{"cat":"질문","nick":"달걀말이","title":"라미아 분들 이사할 때 집 보러 가서 뭐 보세요?","text":"첫 자취라 엄청 설레요ㅎㅎ 오늘 세 군데 보러 가는데 수압이랑 볕 잘 드는지, 탈피할 때 욕실에 자리 되는지 말고 또 있을까요?","comments":[["mayo","현관에서 방까지 한번 들어갔다가 문 닫아 보세요. 저희 집은 신발장 열려 있으면 꼬리 다 넣고 현관문을 닫을 수가 없어요."],["달걀말이","헐 저 첫 번째 집이 딱 그렇게 생겼는데… 고맙습니다!!",true],["남향최고","난방 조절 방마다 되는지. 잠은 좀 서늘하게 자고 싶은데 거실까지 차가워지면 아침에 누가 날 끌어내 줘야 됨"],["네모","현관 앞 공용 복도 타일도요. 물기 있으면 엄청 미끄러운 집 있어요"]]},{"cat":"후기","nick":"차곡","title":"어제 공존교육원 강연에서 본 옛날 인간 가족 영상","text":"첫 장면에 애기가 식탁 붙잡고 겨우 서 있는데 그다음엔 책가방 메고 뛰어오고 그다음엔 자기만 한 꽃다발 들고 졸업하는 거야\n다 같은 집 대문 앞에서 찍은 거라 나무 자라는 것도 보여\n\n난 뭐 한 오십 년 이렇게 찍은 줄 알았는데 17년이래\n우리 집 막내 아직도 내 옷 물고 안 놔주는 거 생각나서 좀 멍했음","comments":[["비오는숲","아 나 이거 봤어. 걔 매번 현관 한 칸 남기고 점프하는 애 맞지?"],["차곡","맞아 ㅋㅋ 졸업할 때도 그거 하다 모자 떨어뜨려",true],["우유사탕","인간이 스무 살 전후면 다 자란다는 건 아는데 17년 전이면 나 지금 쓰는 식탁 샀을 땐데…"],["잠시만요","저도 저희 애 영상 많이 남겨 둬야겠네요. 요샌 귀찮아서 맨날 사진만 찍었거든요"]]},{"cat":"고민","nick":"고등어구이","title":"청첩장에 내 이름 잘못 적혔는데","text":"절친 결혼식 사회 봐주기로 했거든. 근데 얘가 사회자 자리에 내 전남친 이름 넣어서 모바일 청첩장 돌림\n내가 누구랑 헤어졌는지 지가 제일 잘 알면서 이럴 수가 있냐\n아침부터 사과 전화 오는데 웃음이 나야 할지 화를 내야 할지 모르겠네","comments":[["음","그게 어케 헷갈림???"],["고등어구이","둘이 이름 마지막 글자만 달라. 자동완성 눌렀대",true],["만두속","지금 바로 수정하라 그래 난 그걸로 친구들한테 재결합했냐고 연락 오는 게 더 싫을 듯"]]},{"cat":"잡담","nick":"포도알","title":"동생한테 둘로 나뉘어서 방 청소하라니까","text":"슬라임이 둘이 되면 뭐하냐\n둘이 가위바위보 해서 진 쪽이 하겠대\n지금 10분째 비기고 있음","comments":[["뭉게","나도 슬라임인데 그거 일부러 그러는 거야"],["포도알","야 이거 보여주니까 합쳤어",true],["ㅇㅇ","결국 청소는 안 한 게 제일 웃김"],["굳은젤리","둘이 작아져서 침대 밑에 들어가면 청소 개편함 근데 거기서 옛날 장난감 찾으면 그날 끝남"]]},{"cat":"정보","nick":"느린우편","title":"오늘 강변 등불제 휠체어로 오시는 분들","text":"아침에 강변 돌다 왔어요. 광장 쪽은 평소에 다니던 경사로 한쪽에 무대 장비가 쌓여 있어서 두 대가 마주 오면 비키기 어려웠어요.\n전차 내리면 큰길 바로 건너지 마시고 꽃집 지나서 다음 신호에 건너세요. 그쪽은 강가까지 턱 없이 쭉 내려가요. 벤치 앞은 자갈길이니 참고하시고요.","comments":[["귤껍질","엄마랑 가는데 감사해요! 꽃집 옆 차 다니는 그 길 맞죠?"],["느린우편","네 맞아요. 건너편에 아이스크림 가게 보이는 곳이요.",true],["셋이서","쌍둥이 유모차 끌고 나갈까 말까 고민했는데 덕분에 갑니다 ㅎㅎ"]]},{"cat":"잡담","nick":"과일가게딸","title":"방금 시장에서 아빠가 내 전남친한테 참외 하나 깎아줌","text":"헤어진 지 3년임\n울 아빠는 아직도 우리가 싸우고 각자 생각 좀 하는 중인 줄 아시더라","comments":[["산책중","우리 집도 할머니가 왜 요즘 걔 안 오냐고 물으신다. 걔 지금 손주 둘임"],["과일가게딸","아니 그건 대체 언제 헤어진 건데",true]]},{"cat":"후기","nick":"불꺼진집","title":"흡혈족끼리 사는 집에 며칠 묵어 본 후기","text":"친구 집 공사할 때 우리 집에서 한 달 지냈는데 이번엔 우리 집 차례라 짐 싸서 왔음. 얘랑 나랑 같이 야간 일할 땐 몰랐는데 얘네 식구들 진짜 어두운 데서 잘 보더라\n어제 새벽에 물 마시러 주방 갔다가 식탁에 넷이 모여서 소리도 안 내고 만두 빚고 있는 거 보고 비명 지름\n\n오늘은 냉장고에 내 이름 쓴 야광 스티커 붙여 주셨어","comments":[["물냉면","넷이 소리도 없이 만두는 왜 빚는데ㅋㅋㅋㅋㅋ"],["불꺼진집","나 깰까 봐…",true],["오전반","어우 근데 손님 하나 왔다고 온 식구가 그러는 거 진짜 다정하시다"],["ㅇㅇ","그래서 만두는"],["불꺼진집","아까 여덟 개 먹었고 지금 또 찌는 중",true]]},{"cat":"질문","nick":"5시기상","title":"새벽마다 옆집에서 내 이름 부르는 소리 들리는데","text":"우리 동에 나랑 이름 같은 분이 또 계신가 싶어서 여태 대답 안 했거든. 오늘은 현관 바로 앞에서 들리는데 이거 나가 봐야 되나","comments":[["초코잼","그걸 왜 나가요 인터폰 봐요"],["5시기상","옆집 강아지가 저랑 이름이 같대요. 엘베 앞에 앉아 있길래 주인분이랑 얘기하고 옴",true],["검은콩","그래서 이름이 뭐야"],["5시기상","보리",true]]},{"cat":"고민","nick":"창문너머","title":"아끼는 가게 곧 문 닫는다는데 잠도 안 온다","text":"엄마 미용실이 되게 늦게 끝났어. 어릴 땐 학교 끝나면 가게 한구석에 앉아서 숙제하고 놀다가 밤 열 시쯤에야 엄마 손잡고 집에 갔거든.\n그 시간에 밥 먹을 데가 바로 옆에 있던 계란밥집밖에 없어서 우리 둘이 거의 매일 거기서 저녁을 먹었어. 엄마는 파 많이, 나는 파 빼고.\n\n이사하고 엄마 돌아가시고 한참을 못 가다가 작년에 지나가는 길에 한번 들렀는데 그때까지도 내 거에는 파를 빼주시더라고.\n\n오늘 동창이 이번 달까지만 하신다고 알려줬는데 마지막으로 가서 뭐라도 좀 드리고 싶어. 엄마랑 가게 앞에서 찍은 사진 한 장 있는데 사장님도 같이 나오셨거든. 그거 뽑아서 가져가도 좋아하실까?","comments":[["밤호수","꼭 드려. 우리 아버지도 장사 접을 때 손님이 옛날 사진 보내 주셨는데 그걸로 폰 배경 하시더라"],["올리브","사진 뒤에 지금 적으신 얘기 조금만 써 가셔도 좋겠다. 엄마는 파 많이, 나는 파 빼고. 이거 보니까 저도 엄마 보고 싶어요."],["창문너머","고마워. 아까 앨범 다 뒤져서 찾았어. 월요일에 다녀올게.",true]]},{"cat":"잡담","nick":"냉수","title":"다 자냐","text":"냉동실에 아이스크림 소리 안 나게 뜯는 법 급구","comments":[["옆집","다 자면 그냥 뜯어도 되잖아"],["냉수","동생들 깬다고",true],["아직안잠","이미 들었는데 뭔 맛임"]]},{"cat":"질문","nick":"세탁중","title":"혹시 이 시간에 뿔 베개 파는 데 아는 사람","text":"여행 와서 숙소 도착했는데 베개 안 챙김. 프런트에도 다 나갔대\n내일 아침에 일찍 나가야 되는데 목 꺾여서 잠이 안 와 ㅠ","comments":[["버터감자","나 그럴 때 큰 수건 두 장 돌돌 말아서 양쪽에 두고 잠"],["세탁중","오 방금 해봤는데 괜찮다 살았다 진짜 고마워",true]]},{"cat":"고민","nick":"물안개","title":"수영 안 좋아하는 인어 있냐","text":"진짜 싫어하는 건 아니고 쉬는 날은 집에서 누워서 영화 몰아보고 싶은데 친구들이 여행 계획만 짜면 나 배려한다고 무조건 바다 끼워 넣음\n이번에 나 빼고 셋이서 미리 방도 잡아놨더라고. 수중 객실 비싼데…\n\n나 사실 작년에 너네 다 같이 불판 옆에서 고기 구워 먹을 때 물속에서 혼자 손 흔들고 있던 거 너무 뻘쭘했어","comments":[["셋째","제발 말을 해줘 이거 보니까 나도 찔려"],["비누거품","나도 인어고 매일 수영 가르치고 퇴근하는데 휴가 때까지 물에 들어가고 싶겠냐고 ㅋㅋ"],["물안개","단톡에 이번엔 나도 고기 구워 먹을 거라고 보내놨어",true],["참숯","아니 작년에 혼자 왜 들어가 있었어?"],["물안개","애들이 수중 조명 추가로 돈 냈다길래 아까워서 ㅜ",true]]},{"cat":"잡담","nick":"대충살자","title":"인간 한 번도 못 본 사람 몇 살이야","text":"나 올해 284인데 아직 못 봄\n엄마가 애기 때 날 안아주신 분이 인간이었다는데 기억 하나도 안 나니까 그건 빼고","comments":[["퇴근좀","312 나도 없어 아마 지나쳐도 모를 듯"],["광택제","난 91. 옛날에 아빠가 다니던 양복점 사장님이 인간이셨어. 내가 커서 첫 정장 하러 갔을 땐 이미 손녀분이 물려받았더라."],["ㅇㅇ","종족 물어보면서 다니는 것도 아니고 사실 어떻게 알겠냐"],["대충살자","그치ㅋㅋ 나도 머리 풀고 있으면 다들 귀 안 보여서 모르더라",true]]},{"cat":"후기","nick":"서쪽문","title":"방금 택시 탔는데 기사님이 울고 계시는 거야","text":"괜찮으세요? 운전하실 수 있겠어요? 여쭤봤더니\n죄송한데 라디오 좀만 같이 들어 주시면 안 되겠냐고\n\n사연 보낸 분이 기사님이었어\n아들 결혼식 때 제대로 못 해준 말이 있다고 보낸 건데 아들이 그거 듣고 방송국으로 전화해서 연결됨\n\n우리 집 진작 지났거든? 근데 나도 끝이 궁금해서 주차장에 차 세워 달라 하고 같이 들었음","comments":[["해초","헐 그래서 아들은 뭐래 ㅠ"],["서쪽문","아버지 오늘 꼭 아들네 와서 주무시라고. 잠금번호 그대로니까 문 따고 들어오래. 기사님 전화 거느라 내릴 때 나한테도 잘 자라 하심 ㅋㅋ",true],["야간청취자","야 나도 들었어 아들이랑 기사님이랑 둘이 동시에 전화 연결해 준 거 맞지? 손님 잠시만요 하는 거 방송에 다 나감"],["서쪽문","뭐????",true]]},{"cat":"질문","nick":"내일일함","title":"마도전차 막차 연장 오늘부터 아니었어?","text":"강변광장인데 안내판 꺼져 있음… 나 집에 어케 감","comments":[["우산없음","토요일 밤부터라 지금은 아직 금요일 운행 끝난 거야"],["내일일함","하 하루 일찍 신났네",true],["ㅇㅇ","야간버스 아직 있어. 광장 안쪽 말고 우체국 건너편 정류장으로 ㄱㄱ"]]},{"cat":"잡담","nick":"돌멩","title":"야식 골라줘","text":"1 라면\n2 볶음밥\n3 그냥 자기","comments":[["새벽버스","2"],["돌멩","ㅇㅋ 라면 물 올림",true]]},{"cat":"정보","nick":"새잎","title":"헤이븐 견학권 양도 글 조심하세요","text":"이번 주 들어서 벌써 두 번째 보네요. 재단에 후원해서 받은 초대권이고 주말에 온실이랑 정원 구경할 수 있다고 하던데요.\n저도 처음엔 전시회 같은 건 줄 알고 물어봤더니 예약금부터 보내 달라길래 재단에 문의했습니다. 후원자한테 그런 표 나눠 주는 일 없다고 답변 왔어요.\n아까 장터에 올라온 글은 지워졌는데 닉네임만 바꿔서 또 올릴까 봐 여기에도 써 둡니다.","comments":[["오후세시","그거 정원 사진 엄청 예쁜 거 올려놓은 글 맞죠? 동생이 엄마랑 가고 싶다고 나한테 보여줬는데"],["새잎","맞아요. 보라색 꽃 핀 사진이요. 동생분한테 얼른 말씀해 주세요.",true],["온실산책","꽃 보러 가실 거면 시립 온실도 좋아요. 저번 주에 부모님 모시고 다녀왔어요."]]},{"cat":"고민","nick":"흰셔츠","title":"다들 본가에 월급 얼마 받는지 말해?","text":"이번에 합격해서 아빠한테 전화했는데 축하한다는 말도 없이 초봉부터 물어보시더라\n누나가 나보다 백 년은 먼저 일 시작했는데 지금 누나 버는 거랑 비교하면 난 뭐라고 해야 되냐고","comments":[["쉬는중","일단 취직 축하한다!! 난 그냥 밥값 하고 조금 남는다고만 함"],["반투명","누나 첫 월급이랑 비교하시라고 해"],["흰셔츠","방금 누나한테 물어봤는데 자긴 처음에 숙식만 제공받았대 ㅅㅂ",true]]},{"cat":"질문","nick":"후추통","title":"빵집 알바생이 나한테만 빵 하나 더 주는데","text":"나 일주일에 한 서너 번 퇴근길에 여기 들르거든\n오늘 빵 담기 전에 펜으로 봉투에 뭐 쓰시더니 나 보고 웃으면서 조심히 들어가시래. 전에 한 번은 나한테 주려고 따로 빼놨다고 빵 하나 더 넣어 주심\n\n번호 물어봐도 되나?? 뒤에 서 있던 사람이 자꾸 시계 봐서 일단 나왔는데 아직 가게 앞임","comments":[["오후세시","뒤에 사람 왤케 눈치 주냐 빵 사는 데 얼마나 걸린다고"],["구운밤","봉투에 뭘 썼는데 그걸 먼저 봐야지"],["후추통","비 와서 다 번짐 ㅠ 빵은 가방에 넣고 젖은 봉투는 버렸는데",true],["집가자","알바 중에 번호 묻지 마 걍… 뒤에 줄도 있으면 더더욱"],["빵긋","나도 알반데 손님한테는 다 웃으면서 줘. 그냥 두셈"]]},{"cat":"잡담","nick":"고양이둘","title":"오늘부터 우리 집 고양이 이름은 저기요임","text":"두 달 동안 이름 열 개 갖다 붙여도 쳐다도 안 보더니\n식탁에 올라갈 때마다 저기요 내려오세요 했다고 이제 저기요 하면 온다","comments":[["ㅇㅇ","둘째는요"],["고양이둘","거기요",true],["새우튀김","둘 다 안 보일 때 식당에서 주문하는 소리 나겠네ㅋㅋ"]]}]
+// 헤이븐 시가지. 길·노선·소요 시간은 작품 속 지도 좌표를 공유한다.
+const cityGrid=[[1,1],[2,1],[4,2],[5,2],[1,4],[2,4],[2,5],[1,5],[3,2.5],[4,4],[5,4],[6,4],[4,5],[6,3],[2,2],[5,5],[6,1],[4,1],[3,4],[6,2],[4,3],[3,2],[5,1],[3,5],[3,3],[2,0]]
+const cityArt=["manor","d1","d2","report-4","d4","d5","d6","d7","d8","report-0","report-6","d11","d12","d13","d14","d15","d16","report-9","report-8","report-13","d20","d21","d22","d23","d24","d25"]
+const cityNews=[14,0,3,4,7,12,29,null,22,23,6,24,27,13,null,null,null,9,8,13,null,null,null,6,null,3]
+const district=['북부 언덕','북부 언덕','강변광장','강변광장','구시가지','극장 골목','극장 골목','구시가지','강변','역전','도서관길','미술관길','시청 앞','수변공원','북부 언덕','신시가지','전망대길','식물원길','구시가지','강변공원','강변 남단','강변 북단','북부 유원지','구시가지','강변 남단','북부 언덕']
+const gridId=(c,r)=>r===2.5?48:r*8+c
+const point=(c,r)=>[Math.round(122+c*195+21*Math.sin(r*1.8+c*.9)+[0,18,-13,24,-4,14][Math.floor(r)]),Math.round([105,260,411,667,812,972][r]+30*Math.sin(c*1.2+r*.35)+c*3)]
+const nodes=Array.from({length:48},(_,i)=>point(i%8,Math.floor(i/8)))
+nodes.push([706,528])
+const cityPlaces=placeSeed.map((p,i)=>({...p,i,node:gridId(...cityGrid[i]),district:district[i],picture:cityArt[i],news:cityNews[i]}))
+const localName=i=>cityPlaces[i].name
+const nodeName=i=>cityPlaces.find(p=>p.node===i)?.name
+const pointD=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+const meters=(a,b)=>Math.round(pointD(nodes[a],nodes[b])*2.6)
+const fmtDist=n=>n>=1000?(n/1000).toFixed(1)+'km':Math.round(n)+'m'
+const streetEdges=[]
+for(let r=0;r<6;r++)for(let c=0;c<8;c++){
+ const n=gridId(c,r)
+ if(c<7)streetEdges.push([n,n+1,['능선로','헤이븐길','강변북로','강변남로','중앙대로','시청로'][r],r===1||r===4])
+ if(r===2&&c===3){streetEdges.push([19,48,'옛 돌다리',false,true],[48,27,'옛 돌다리',false,true]);continue}
+ if(r<5&&(r!==2||[1,5,7].includes(c)))streetEdges.push([n,n+8,r===2?({1:'서문대교',5:'중앙대교',7:'동쪽다리'}[c]):['숲길','서문로','극장길','책방길','중앙역길','정원대로','미술관길','동문로'][c],[1,5].includes(c)])
+}
+for(const [a,b,street] of [[10,19,'호숫길'],[11,20,'분수로'],[13,22,'유원지로'],[25,34,'시장길'],[28,37,'역전로'],[35,44,'시청길'],[30,39,'수변길'],[4,13,'북문로']])streetEdges.push([a,b,street,false])
+const lanes=[
+ {name:'강변선',color:'#128964',gap:8,speed:425,stops:[10,18,19,20,21,29,28,36,37,38]},
+ {name:'순환 2호선',color:'#bf6d1f',gap:10,speed:410,stops:[20,21,29,28,36,44,45,46,38,30,31,23,22,21,20]},
+ {name:'북부 7번 버스',color:'#406cca',gap:12,speed:335,stops:[9,10,11,12,13,14,22,21,20]},
+ {name:'서문 3번 버스',color:'#8652ba',gap:9,speed:335,stops:[9,17,25,33,34,35,36,37,38]},
+ {name:'시청 5번 버스',color:'#b64875',gap:15,speed:330,stops:[41,42,43,44,36,28,27,26,25]}
+]
+const modeNames=['도보','대중교통','자동차']
+const stopNames={31:'동쪽다리 남단',23:'동쪽다리 북단',11:'분수공원',17:'서문 입구',25:'서문시장',26:'극장 북문',29:'중앙대교 남단',46:'시청 동문'}
+const stopName=n=>nodeName(n)||stopNames[n]||'교차로'
+function planTrip(from,to,mode){
+ const start=cityPlaces[from].node,end=cityPlaces[to].node
+ if(start===end)return {steps:[],length:0,min:0,mode,from,to}
+ const graph=new Map()
+ function connect(a,b,minutes,data){
+  if(!graph.has(a))graph.set(a,[])
+  graph.get(a).push({a,b,minutes,...data})
+ }
+ const stopKey=(k,n)=>n+50*(k+1)
+ for(const [a,b,name,major,walkOnly] of streetEdges){
+  if(mode===2&&walkOnly&&start!==48&&end!==48)continue
+  const len=meters(a,b)
+  let time=len/(mode===2?(major?530:335):72)+(mode===2?.38:0)
+  for(const [src,dst] of [[a,b],[b,a]]){
+   const data={name,dist:len,start:src,end:dst,kind:mode===2&&!walkOnly?'drive':'walk'}
+   if(mode===2&&walkOnly)time=len/72+1
+   connect(src,dst,time,data)
+  }
+ }
+ if(mode===1)lanes.forEach(({name,gap,speed,stops},k)=>{
+  const key=n=>stopKey(k,n)
+  for(const n of new Set(stops)){
+   connect(n,key(n),gap/2,{kind:'wait',name,start:n,end:n,dist:0,k})
+   connect(key(n),n,.4,{kind:'exit',name,start:n,end:n,dist:0,k})
+  }
+  for(let i=1;i<stops.length;i++){
+   for(const [a,b] of [[stops[i-1],stops[i]],[stops[i],stops[i-1]]]){
+    const d=meters(a,b)
+    connect(key(a),key(b),d/speed+.45,{name,start:a,end:b,kind:'ride',dist:d,k})
+   }
+  }
+ })
+ const costs=new Map([[start,0]]),prev=new Map(),seen=new Set()
+ while(true){
+  let current=null,best=Infinity
+  for(const [n,v] of costs)if(!seen.has(n)&&v<best){best=v;current=n}
+  if(current===null||current===end)break
+  seen.add(current)
+  for(const e of graph.get(current)||[]){
+   const sum=best+e.minutes
+   if(sum<(costs.get(e.b)??Infinity)){costs.set(e.b,sum);prev.set(e.b,e)}
+  }
+ }
+ let v=end
+ const edges=[]
+ while(v!==start){
+  const e=prev.get(v)
+  if(!e)throw new Error('Disconnected city map')
+  edges.unshift(e);v=e.a
+ }
+ const steps=[]
+ for(const e of edges){
+  let t=steps.at(-1)
+  if(e.kind==='wait'||e.kind==='exit')continue
+  if(t&&t.kind===e.kind&&t.name===e.name){
+   t.points.push(e.end);t.dist+=e.dist;t.mins+=e.minutes
+  }else steps.push({name:e.name,k:e.k,kind:e.kind,points:[e.start,e.end],dist:e.dist,mins:e.minutes})
+ }
+ const length=steps.reduce((s,t)=>s+t.dist,0)
+ const min=Math.max(1,Math.ceil(costs.get(end)))
+ steps.forEach((s,i)=>{
+  const before=steps[i-1]
+  const a=s.points[0], b=s.points.at(-1)
+  const target=stopName(b)
+  if(s.kind==='ride'){
+   s.title=stopName(a)+' → '+target
+   s.desc=s.name+' · '+(s.points.length-1)+'정거장 · 배차 '+lanes[s.k].gap+'분'
+  }else{
+   let turn=s.kind==='drive'?'출발':'도보'
+   if(before&&before.kind===s.kind){
+    const [x,y]=nodes[a], [u,v]=nodes[before.points.at(-2)], [p,q]=nodes[s.points[1]]
+    const z=Math.atan2((x-u)*(q-y)-(y-v)*(p-x),(x-u)*(p-x)+(y-v)*(q-y))
+    turn=Math.abs(z)<.48?'직진':z>0?'우회전':'좌회전'
+   }
+   if(mode===2&&s.kind==='walk')turn='도보 전용'
+   s.title=turn+' · '+s.name
+   s.desc=fmtDist(s.dist)+' 이동'+(target==='교차로'?'':' · '+target+' 방면')
+  }
+ })
+ const transit=steps.filter(s=>s.kind==='ride')
+ const summary=mode===1?transit.length?transit.map(s=>s.name).join(' → '):'가까운 거리 · 도보 추천':mode===2&&steps.some(s=>s.kind==='walk')?'도보 구간 포함':mode===2?'마도차':'걷기'
+ return {steps,length,min,mode,from,to,summary}
+}
+
+// 본편에서 이미 정한 여행 조건은 기본적으로 그대로 둔다.
+function tripChoices(){
+ return `<details class="rideOptions" ${atlas.buddy!=null||atlas.plan?'open':''}><summary>${atlas.buddy!=null?staff[atlas.buddy].name+'에게 동행 요청':'동행 · 출발 설정'} · ${atlas.plan?'계획만':'본편에 맞춤'}</summary>
+ <label>동행<select aria-label="동행 요청" data-buddy><option value="">본편 동행 유지</option>${staff.map(s=>`<option value="${s.i}" ${atlas.buddy===s.i?'selected':''}>${s.name}에게 요청</option>`).join('')}</select></label>
+ <label>반영<select aria-label="반영 방식" data-plan><option value="move">약속에 맞춰 이동</option><option value="plan" ${atlas.plan?'selected':''}>계획만 세우기</option></select></label></details>`
+}
+document.addEventListener('change',e=>{
+ if(e.target.matches('[data-buddy]'))atlas.buddy=e.target.value===''?null:Number(e.target.value)
+ else if(e.target.matches('[data-plan]'))atlas.plan=e.target.value==='plan'
+ else return
+ const sum=$('.rideOptions summary')
+ sum.textContent=(atlas.buddy!=null?staff[atlas.buddy].name+'에게 동행 요청':'동행 · 출발 설정')+' · '+(atlas.plan?'계획만':'본편에 맞춤')
+})
+function tripText(p){
+ const b=cityPlaces[p.to]
+ const route=p.steps.map(s=>s.kind==='ride'?s.name+'('+s.title+', '+(s.points.length-1)+'정거장)':s.name+(s.kind==='walk'&&p.mode!==0?' 도보':'')).join(' → ')
+ const mode=p.steps.every(s=>s.kind==='walk')?'도보':modeNames[p.mode]
+ const who=atlas.buddy==null?'본편에서 정해진 동행과 일정을 유지한다.':('희망 동행은 '+staff[atlas.buddy].name+'. 동행이 확정되지 않았다면 먼저 의사를 묻는다.')
+ const task=atlas.plan?'이번에는 계획만 상의하고 아직 출발하지 않는다.':'동행이나 시간이 미정이면 먼저 상의하고, 출발할 상황이면 이 경로로 이동하는 장면을 잇는다. 도착 장면으로 건너뛰지 않는다.'
+ return '태블릿에서 고른 목적지는 ‘'+b.name+'’('+b.district+' · '+b.kind+'). '+b.about+' '+localName(p.from)+' → '+b.name+' · '+mode+' 약 '+p.min+'분, '+fmtDist(p.length)+'. 경로는 '+route+'. '+who+' '+task
+}
+function nearPlaces(p){
+ const next=cityPlaces.filter(x=>x.i!==p.i&&x.i!==0).map(x=>[x,planTrip(p.i,x.i,0)]).sort((a,b)=>a[1].length-b[1].length).slice(0,3)
+ return '<section class="nearby"><h3>걸어서 갈 만한 곳</h3>'+next.map(([x,t])=>`<div>${action('atlas/place/'+x.i,img(x.picture)+'<b>'+x.name+'</b>')+action('atlas/near/'+x.i,'도보 '+t.min+'분 '+icon('next',13),'','여기서 '+x.name+'까지 길찾기')}</div>`).join('')+'</section>'
+}
+function rideStep(s){
+ const stops=s.points.slice(1,-1)
+ if(!stops.length||s.kind!=='ride')return ''
+ return `<details class="viaStops"><summary>지나는 정류장 ${stops.length}곳</summary>${stops.map(n=>'<div>'+stopName(n)+'</div>').join('')}</details>`
+}
+function atlasOrder(list){
+ if(atlas.order==='score')return list.toSorted((a,b)=>(Number(starsOf(placeReviews(b)))||0)-(Number(starsOf(placeReviews(a)))||0))
+ if(atlas.order==='near')return list.map(p=>[p,planTrip(0,p.i,0).length]).sort((a,b)=>a[1]-b[1]).map(x=>x[0])
+ return list
+}
+document.addEventListener('change',e=>{
+ if(!e.target.matches('[data-morder]'))return
+ atlas.order=e.target.value
+ findOnMap(atlas.term)
+})
+const orderSelect=()=>`<select data-morder aria-label="장소 정렬">${[['base','기본순'],['score','별점순'],['near','헤이븐 거리순']].map(([v,k])=>`<option value="${v}" ${atlas.order===v?'selected':''}>${k}</option>`).join('')}</select>`
+function talkMap(i,text){
+ if(![1,5,9].includes(i)||!/태블릿 지도|바깥에 나가|강변광장|중앙도서관|드라이브|동행 일정/.test(text))return ''
+ const n=text.includes('중앙도서관')?10:text.includes('강변광장')?2:null
+ return go('map'+(n===null?'':'/place/'+n),icon('pin',16)+' '+(n===null?'태블릿 지도 열기':localName(n)+' 지도 보기'),'attachment')
+}
+function tripSaveKey(t){return [t.from,t.to,t.mode].join('-')}
+function storedRide(t){return state.trips?.includes(tripSaveKey(t))}
+function rideButton(t){
+ const stored=storedRide(t)
+ return action('atlas/savetrip',icon('book',16,stored)+(stored?'경로 저장됨':'경로 저장'),'mLink',stored?'경로 저장 취소':'경로 저장')
+}
+function storedRides(){
+ if(atlas.kind!=='저장'||atlas.term||!state.trips?.length)return ''
+ return '<div class="mCount">저장한 경로 <strong>'+state.trips.length+'</strong></div>'+state.trips.slice().reverse().map(key=>{
+  const [x,y,m]=key.split('-').map(Number),t=planTrip(x,y,m)
+  return '<div class="keptTrip">'+action('atlas/loadroute/'+key,icon('nav',16)+'<div><b>'+localName(x)+' → '+localName(y)+'</b><small>'+modeNames[m]+' · '+t.min+'분</small></div>')+action('atlas/unroute/'+key,icon('book',17,true),'','경로 저장 취소')+'</div>'
+ }).join('')
+}
+function sceneLinks(t){
+ if(t.local)return ''
+ const topic=t.title+' '+t.text
+ const places=cityPlaces.filter(p=>topic.includes(p.name)||p.i===6&&topic.includes('소금빵')||p.i===8&&topic.includes('수중 음악회')||p.i===2&&topic.includes('등불제')).slice(0,2)
+ return places.length?'<div class="links">'+places.map(p=>go('map/place/'+p.i,icon('pin',16)+p.name+' 지도 보기')).join('')+'</div>':''
+}
+
+const mapColors={식당:'#d85a39',카페:'#a4603e',문화:'#8655be',자연:'#178457',생활:'#397789',교통:'#2173d7',쇼핑:'#c54478'}
+Object.assign(glyphs,{
+ fork:'M4 3v5q0 4 3 4t3-4V3M7 3v18M19 3q-6 3-5 11h5M19 3v18',
+ cup:'M3 8h14v5q0 6-7 6t-7-6ZM17 9h2q5 2 0 6h-2M3 22h15M7 2v2m5-2v2',
+ bag:'M5 7h14l2 14H3ZM9 9V6q0-4 3-4t3 4v3',
+ train:'M5 17V6q0-3 3-3h8q3 0 3 3v11H5ZM5 11h14M9 17l-4 5m10-5 4 5M9 14h.1m5.8 0h.1',
+ leaf:'M4 20Q6 15 15 9M6 17Q1 6 21 3q-1 20-15 14',
+ film:'M3 5h18v14H3ZM6 5v14M18 5v14M3 9h3m12 0h3M3 15h3m12 0h3M11 10l3 2-3 2z',
+ nav:'M12 2 3 21l9-5 9 5z',swap:'M4 8h16l-4-4m4 12H4l4 4',target:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 1v5m0 12v5M1 12h5m12 0h5M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ car:'M3 17v-5l3-7h12l3 7v5H3ZM4 11h16M6 14h2m8 0h2M6 17v3m12-3v3',walk:'M14 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 12l3-4 5-1-2 7 5 3 1 5m-7-8-2 5-5 2M13 7l3 5 5 1'
+})
+const mapGlyph=p=>['home','train'][p.i]||({식당:'fork',카페:'cup',문화:'film',생활:'pin',자연:'leaf',쇼핑:'bag',교통:'train'})[p.kind]||'pin'
+const townLine=ns=>ns.map(n=>nodes[n].join(',')).join(' ')
+function drawBase(){
+ // 이야기 속 강을 사이에 두고 두 시가지를 배치한다.
+ let seed=180
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ let b=`<defs><pattern id="blocks" width="146" height="112" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)"><rect width="146" height="112" fill="#f3f1ed"/><path d="M0 5H146M5 0V112M87 0V112" stroke="#fff" stroke-width="6"/>`
+ for(let y=13;y<107;y+=31)for(const x of [12,49,94,119]){
+  const w=x===94||x===119?20:30
+  b+=`<rect x="${x}" y="${y}" width="${w-rand()*4}" height="${18+rand()*10}" rx="2" fill="${rand()>.62?'#e5e6ea':'#e7e3df'}" stroke="#dededb"/>`
+ }
+ b+=`</pattern></defs><rect x="-4000" y="-4000" width="9600" height="9100" fill="url(#blocks)"/>
+ <path fill="#cde9ce" d="M-200 420Q86 365 175 249T454 169Q612 193 678 3L740-330H-200Z M1010 1140Q1280 940 1470 950T1900 776V1400Z M1330 3Q1390 240 1690 296L1910-300H990Z"/>
+ <path fill="#f6eade" d="M130 724L560 705 678 1018 220 1108Z"/>
+ <path fill="#dfe7f3" d="M795 772l265-44 134 184-269 99z"/>
+ <g fill="#bee6c5">`
+ for(const i of [0,14,17,22,25,13,19]){
+  const [x,y]=nodes[cityPlaces[i].node]
+  b+=`<rect x="${x-89}" y="${y-70}" width="177" height="139" rx="32"/><path d="M${x-75} ${y+31} q60 -92 140 -70" stroke="#eef5de" stroke-width="5" fill="none"/>`
+  for(let j=0;j<34;j++)b+=`<circle cx="${x+Math.round(rand()*156)-78}" cy="${y+Math.round(rand()*110)-55}" r="${3+rand()*5}" fill="#95ceaa" opacity=".58"/>`
+ }
+ b+='</g>'
+ const water='M-600 525 C 42 370 214 570 471 541 S 760 526 953 515 S 1344 641 1865 452 L2440 330'
+ for(const [stroke,width] of [['#b8dfbf',206],['#fff',175],['#bae4d3',163],['#94d3f4',132],['#a1dbf9',127]])b+=`<path d="${water}" stroke="${stroke}" stroke-width="${width}" fill="none"/>`
+ for(const pass of [0,1])for(const [a,c,name,major,foot] of streetEdges){
+  const w=foot?9:major?18:11
+  b+=`<polyline points="${townLine([a,c])}" fill="none" stroke="${pass?(major?'#fff2bd':'#fff'):(major?'#e9d7a6':'#d9d8d2')}" stroke-linecap="round" stroke-width="${w+(pass?0:3)}"/>`
+ }
+ b+='<g fill="#728398" font-size="14" font-weight="550" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">'
+ for(const [a,c,name,major] of streetEdges){
+  if(!major||a%2)continue
+  const [x,y]=nodes[a],[X,Y]=nodes[c]
+  b+=`<text transform="translate(${(x+X)/2} ${(y+Y)/2}) rotate(${Math.atan2(Y-y,X-x)*180/Math.PI})" dy="4">${name}</text>`
+ }
+ for(const [x,y,t] of [[414,180,'헤이븐 언덕'],[404,911,'구시가지'],[1013,737,'중앙역 지구'],[1211,363,'강변공원'],[1012,188,'북부 유원지'],[1273,906,'신시가지']])b+=`<text x="${x}" y="${y}" font-size="24" letter-spacing="3" fill="#7b8898" opacity=".83">${t}</text>`
+ b+=`</g><text x="476" y="546" fill="#4a9bc8" font-weight="650" font-size="18" letter-spacing="9">강변 수로</text>`
+ return b
+}
+const mapBase=drawBase()
+let atlas=null
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
+const starsOf=r=>r.length?(r.reduce((s,t)=>s+t[1],0)/r.length).toFixed(1):'–'
+const placeReviews=p=>[...(state.placeReviews?.[p.i]||[]),...p.reviews]
+const starred=i=>state.mapSaved?.includes(i)
+const mapTab=(cmd,label,active)=>action('atlas/'+cmd,label,active?'mChip active':'mChip')
+const scoreText=p=>{const r=placeReviews(p);return r.length?`<span class="rating">★ ${starsOf(r)}</span> 리뷰 ${r.length}`:'방문 안내'}
+function atlasPage(){
+ let i=sub==='place'?id(arg,cityPlaces.length):null
+ let trip=null
+ if(sub==='route'&&arg){
+  const [x,y,m]=arg.split('-').map(Number)
+  if(cityPlaces[x]&&cityPlaces[y]&&x!==y&&modeNames[m])trip=planTrip(x,y,m)
+ }
+ atlas={i:trip?trip.to:i,trip,step:-1,term:'',kind:sub==='saved'?'저장':'전체',layer:trip?.mode===1,showList:false,x:805,y:540,z:.75,fit:true}
+ return win(`<div class="atlas"><aside id="atlasSide"></aside><div class="mapScene" id="mapScene" tabindex="0" aria-label="도시 지도, 방향키로 이동"><svg id="streetMap" width="100%" height="100%" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g id="earth">${mapBase}<g id="rails"></g><g id="roadline"></g></g></svg><div id="pins"></div>
+ <div class="mapTools">${action('atlas/plus','+','','확대')+action('atlas/minus','−','','축소')+icoBtn('atlas/fit','target','지도 맞추기')+icoBtn('atlas/rail','train','대중교통 노선 표시')+icoBtn('atlas/home','home','헤이븐 위치')}</div>
+ <div id="atlasScale"></div><div class="mapCredit">헤이븐 시가지 · 가상 지도</div><div id="navBanner"></div></div></div>`,'지도','',action('atlas/list','장소 찾기','webhome')+action('atlas/saved',icon('book',17)+' 저장','webhome'))
+}
+function atlasResults(){
+ const {kind,term}=atlas
+ const rows=cityPlaces.filter(p=>kind==='전체'||p.kind===kind||(kind==='저장'&&starred(p.i)))
+ return term?ranked(term,rows,p=>[p.name,p.kind+' '+p.tags+' '+p.district,p.about+p.menu.flat().join(' ')+p.tip]).map(x=>x.r):rows
+}
+function atlasList(){
+ const rows=atlasOrder(atlasResults())
+ return `${storedRides()}<div class="mResults"><div class="mCount">${atlas.kind==='저장'?'저장한 장소':'장소'} <strong>${rows.length}</strong>${orderSelect()}</div>${rows.map(p=>`<div class="mListRow">
+ ${action('atlas/place/'+p.i,`<span class="mListPhoto" style="--h:${mapColors[p.kind]}">${p.picture?img(p.picture):icon(mapGlyph(p))}</span><span><b>${p.name}</b> <small>${p.kind}</small><small>${scoreText(p)}</small><small>${p.district}</small></span>`,'mPick')}
+ ${action('atlas/save/'+p.i,icon('book',19,starred(p.i)),starred(p.i)?'mStar on':'mStar',p.name+(starred(p.i)?' 저장 취소':' 저장'))}</div>`).join('')||'<div class="blank">조건에 맞는 장소가 없어요.</div>'}</div>`
+}
+function atlasSearch(){
+ return `<div class="mTop"><form class="mapQuery" data-form="atlas">${icon('search',19)}<input type="search" aria-label="지도 장소 검색" name="word" autocomplete="off" maxlength="60" placeholder="장소, 음식, 동네 검색" value="${esc(atlas.term)}"><button>검색</button></form>
+ <div class="mapChips">${['전체','저장',...Object.keys(mapColors)].map(k=>mapTab('kind/'+k,k,atlas.kind===k)).join('')}</div></div>
+ <div class="mapBody">${state.lastTrip?`<div class="lastTrip">${action('atlas/loadroute/'+state.lastTrip.join('-'),icon('nav',15)+' 최근 경로 · '+localName(state.lastTrip[0])+' → '+localName(state.lastTrip[1]))}</div>`:''}<div id="results">${atlasList()}</div></div>`
+}
+function atlasDetails(p){
+ const reviews=placeReviews(p),save=starred(p.i)
+ return `<div class="mTop">${action('atlas/list',icon('back',17)+'검색 결과','mReturn')}${action('atlas/shareplace',icon('copy',15)+' 본편에서 이어하기','mLink')}</div>
+ <div class="mapBody">
+ ${p.picture?action('zoom/'+p.picture,photo(p.picture,'',p.name),'mHero','사진 확대'):''}
+ <div class="mPad"><small>${p.district} · ${p.kind}</small><h2>${p.name}</h2>
+ <div class="mScore">${scoreText(p)}</div><div class="mapActions">
+ ${action('atlas/save/'+p.i,icon('book',17,save)+(save?'저장됨':'저장'),save?'on':'')+action('atlas/start','출발')+action('atlas/to',icon('nav',17)+' 길찾기','goTrip')}</div>
+ <p>${p.about}</p><div class="mHours">${icon('clock',16)}<b>${p.hours}</b></div>
+ <p class="mTip">${p.tip}</p>
+ ${p.menu.length?'<h3>'+(['식당','카페'].includes(p.kind)?'대표 메뉴':'이용 안내')+'</h3>'+p.menu.map(([n,cost])=>`<div class="mMenu"><span>${n}</span><b>${cost==='0원'?'무료':cost}</b></div>`).join(''):''}
+ ${p.news!=null?go('web/read/'+p.news,icon('news',16)+articles[p.news].title,'mNews'):''}
+ ${p.i===0?go('haven/places','헤이븐 시설 안내 '+icon('next',16),'mNews'):''}
+ ${reviews.length?`<h3>방문자 리뷰 <span class="rating">★ ${starsOf(reviews)}</span></h3>
+ <form data-form="review" class="mReview"><select aria-label="별점" name="score">${[5,4,3,2,1].map(n=>'<option value="'+n+'">'+'★'.repeat(n)+'</option>').join('')}</select><input name="word" required maxlength="360" placeholder="나만의 리뷰" aria-label="내 리뷰"><button>등록</button></form>
+ <small>내 리뷰와 댓글은 이 브라우저에만 저장돼요.</small>
+ ${reviews.map(([author,n,text,reply,my],j)=>{
+ const key=p.i+'-'+(my||('s'+(j-(reviews.length-p.reviews.length))))
+ return `<div class="mComment"><b>${esc(author)}</b> <span class="rating">${'★'.repeat(n)}</span>${my?action('atlas/delreview/'+my,'삭제','delcom'):''}<p>${esc(text)}</p>
+ ${reply?`<p class="mReply">↳ ${esc(reply)}</p>`:''}
+ ${(state.mapNotes?.[key]||[]).map((m,idx)=>`<p class="mReply">↳ 나　${esc(m)} ${action('atlas/delnote/'+key+':'+idx,'삭제','delcom')}</p>`).join('')}
+ <details><summary>댓글 달기</summary><form class="mReview" data-form="mapnote" data-key="${key}"><input aria-label="리뷰 댓글" placeholder="나만 보는 댓글" maxlength="200" name="word" required><button>등록</button></form></details></div>`
+ }).join('')}`:''}
+ ${nearPlaces(p)}</div></div>`
+}
+function transitPanel(p){
+ const opts=(n,label)=>`<label>${label}<select aria-label="${label}">${cityPlaces.map(u=>`<option value="${u.i}" ${u.i===n?'selected':''}>${u.name}</option>`).join('')}</select></label>`
+ const eta=timeNow().split(':').map(Number)
+ const arrival=(eta[0]*60+eta[1]+p.min)%1440
+ const running=atlas.step>=0,ended=atlas.step>=p.steps.length
+ return `<div class="mTop">${action('atlas/endroute',icon('back',16)+'장소 정보','mReturn')}${rideButton(p)}</div>
+ <div class="mapBody"><div class="mPad"><div class="mEndpoints"><div>${opts(p.from,'출발지')}${opts(p.to,'도착지')}</div>${icoBtn('atlas/swap','swap','출발지와 도착지 바꾸기')}</div>
+ <div class="tripModes">${modeNames.map((label,i)=>{
+ const r=planTrip(p.from,p.to,i)
+ return mapTab('mode/'+i,icon(['walk','train','car'][i],17)+label+'<b>'+r.min+'분</b>',i===p.mode)
+ }).join('')}</div>
+ <div class="tripSummary"><b>약 ${p.min}분</b> · ${fmtDist(p.length)} · ${String(Math.floor(arrival/60)).padStart(2,'0')}:${String(arrival%60).padStart(2,'0')} 도착 예정</div>
+ <p>${p.summary}</p>${tripChoices()}
+ <div class="tripCtrl">${action('atlas/choose',icon('copy',16)+' 본편에서 이어하기','chooseTrip')}
+ ${running?`<div>${action('atlas/prevstep','이전')+action('atlas/stop','안내 종료')+action('atlas/nextstep',ended?'처음부터':'다음 안내','goTrip')}</div>`:action('atlas/begin',icon('nav',16)+' 경로 따라가기','driveTrip')}</div>
+ <small>외출은 보호자와 함께해요. 작품 속 예상 시간이며, 실제 위치는 사용하지 않아요.</small>
+ <div class="turns">${p.steps.map((s,i)=>action('atlas/step/'+i,`<span style="--lineColor:${lanes[s.k]?.color||'#307ae1'}">${i+1}</span><div>${s.title}<small>${s.desc}</small></div>`,atlas.step===i?'nowTurn':'')+rideStep(s)).join('')}
+ ${action('atlas/step/'+p.steps.length,'<span>도착</span>'+localName(p.to),ended?'nowTurn':'')}</div>
+ ${p.mode===1?'<small>배차 간격의 절반을 예상 대기 시간으로 계산해요. 심야 운행 여부는 출발 전에 확인하세요.</small>':''}
+ </div></div>`
+}
+
+const mapN=i=>nodes[cityPlaces[i].node]
+function atlasDraw(fit=false){
+ const scene=$('#mapScene')
+ if(!scene)return
+ const W=scene.clientWidth,H=scene.clientHeight,A=atlas,P=A.trip
+ if(!W||!H)return
+ const filtered=A.i===null?atlasResults():cityPlaces
+ if(fit){
+  const pts=P?P.steps.flatMap(s=>s.points.map(n=>nodes[n])):A.i!==null?[mapN(A.i)]:filtered.map(p=>nodes[p.node])
+  if(pts.length){
+   const xx=pts.map(p=>p[0]),yy=pts.map(p=>p[1])
+   A.x=(Math.min(...xx)+Math.max(...xx))/2;A.y=(Math.min(...yy)+Math.max(...yy))/2
+   A.z=clamp(Math.min((W-116)/(Math.max(...xx)-Math.min(...xx)),(H-92)/(Math.max(...yy)-Math.min(...yy))),.15,1.4)
+   if(A.i!==null&&!P)A.z=1.25
+  }
+ }
+ if(P&&A.step>=0&&fit){
+  const curr=P.steps[A.step]
+  const pos=curr?nodes[curr.points[0]]:mapN(P.to)
+  A.x=pos[0];A.y=pos[1];A.z=1.28
+ }
+ const z=A.z,x=W/2-A.x*z-15,y=H/2-A.y*z+8
+ $('#earth').setAttribute('transform',`translate(${x} ${y}) scale(${z})`)
+ const pins=$('#pins')
+ if(fit||!pins.childElementCount){
+  const shown=P?[cityPlaces[P.from],cityPlaces[P.to]]:filtered
+  pins.innerHTML=shown.map(p=>{
+   const selected=p.i===A.i,routeLabel=P?(selected?'도착':'출발')+' · ':''
+   return `<button type="button" data-pt="${p.i}" data-do="atlas/place/${p.i}" class="poi ${selected?'here':''}" style="--pin:${mapColors[p.kind]||'#2576db'}" aria-label="${p.name} 지도 핀"><span>${icon(starred(p.i)?'star':mapGlyph(p),15,starred(p.i))}</span><b>${routeLabel}${p.name}</b></button>`
+  }).join('')
+  $('#rails').innerHTML=A.layer?lanes.map((l,k)=>`<polyline fill="none" stroke="${l.color}" stroke-linejoin="round" stroke-opacity=".6" stroke-width="${k>1?4:7}" points="${townLine(l.stops)}"/>`+l.stops.map(n=>`<circle cx="${nodes[n][0]}" cy="${nodes[n][1]}" r="6" stroke-width="3" stroke="${l.color}" fill="white"/>`).join('')).join(''):''
+  $('#roadline').innerHTML=P?P.steps.map((s,i)=>`<polyline fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="10" vector-effect="non-scaling-stroke" points="${townLine(s.points)}"/><polyline stroke="${i<A.step?'#879397':lanes[s.k]?.color||'#196aed'}" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="6" vector-effect="non-scaling-stroke" points="${townLine(s.points)}" ${s.kind==='walk'&&P.mode!==0?'stroke-dasharray="2 9"':''}/>`).join(''):''
+  if(P&&A.step>=0){
+   const current=P.steps[A.step],pt=current?nodes[current.points[0]]:mapN(P.to)
+   $('#roadline').innerHTML+=`<circle cx="${pt[0]}" cy="${pt[1]}" r="12" fill="#2369ef" stroke="white" stroke-width="4"/>`
+   $('#navBanner').innerHTML=current?icon('nav',23)+'<div>'+current.title+'<small>'+current.desc+'</small></div>':'목적지 · '+localName(P.to)
+  }else $('#navBanner').innerHTML=''
+  $('.mapTools [data-do="atlas/rail"]').setAttribute('aria-pressed',String(A.layer))
+ }
+ for(const el of pins.children){
+  const i=+el.dataset.pt,pt=mapN(i)
+  const cx=x+pt[0]*z,cy=y+pt[1]*z
+  el.style.transform=`translate(${cx}px,${cy}px) translate(-50%,-100%)`
+  el.classList.toggle('compact',!P&&i!==A.i&&z<.51&&pins.childElementCount>6&&![0,9,3,5,16,13].includes(i))
+  el.hidden=cx<-70||cx>W+70||cy<-30||cy>H+70
+ }
+ const scale=[50,100,200,500,1000].find(v=>v/2.6*z>35)||1000
+ $('#atlasScale').innerHTML=`<span style="width:${scale/2.6*z}px">${fmtDist(scale)}</span>`
+}
+function atlasSide(keep=false){
+ const scroll=keep?$('.mapBody')?.scrollTop||0:0
+ $('#atlasSide').innerHTML=atlas.trip?transitPanel(atlas.trip):atlas.i===null?atlasSearch():atlasDetails(cityPlaces[atlas.i])
+ $('.mapBody').scrollTop=scroll
+ if(atlas.step>=0&&$('.tripCtrl')){const body=$('.mapBody');body.scrollTop=Math.max(0,body.scrollTop+$('.tripCtrl').getBoundingClientRect().top-body.getBoundingClientRect().top-10)}
+ atlasDraw(true)
+}
+function mountAtlas(){
+ atlasSide()
+ const scene=$('#mapScene'),A=atlas,pts=new Map()
+ let didMove=false
+ const mid=()=>{
+  const [p,q]=[...pts.values()]
+  return q?[(p[0]+q[0])/2,(p[1]+q[1])/2,pointD(p,q)]:[...p,0]
+ }
+ const zoom=(factor,x,y)=>{
+  const before=A.z
+  A.z=clamp(before*factor,.15,3.8)
+  A.x=clamp(A.x+(x-scene.clientWidth/2+15)*(1/before-1/A.z),15,1550)
+  A.y=clamp(A.y+(y-scene.clientHeight/2-8)*(1/before-1/A.z),10,1040)
+ }
+ scene.addEventListener('wheel',e=>{e.preventDefault();const r=scene.getBoundingClientRect();zoom(e.deltaY>0?.82:1.22,e.clientX-r.left,e.clientY-r.top);atlasDraw()},{passive:false})
+ scene.onpointerdown=e=>{
+  if(e.target.closest('.mapTools'))return
+  if(!pts.size)didMove=false
+  pts.set(e.pointerId,[e.clientX,e.clientY])
+ }
+ scene.onpointermove=e=>{
+  if(!pts.has(e.pointerId))return
+  const [x,y,d]=mid(),old=pts.get(e.pointerId)
+  if(!didMove&&pointD(old,[e.clientX,e.clientY])<5)return
+  didMove=true
+  scene.setPointerCapture(e.pointerId)
+  pts.set(e.pointerId,[e.clientX,e.clientY])
+  const [u,v,r]=mid()
+  if(d&&r){const b=scene.getBoundingClientRect();zoom(r/d,u-b.left,v-b.top)}
+  A.x=clamp(A.x+(x-u)/A.z,0,1570);A.y=clamp(A.y+(y-v)/A.z,0,1060);atlasDraw()
+ }
+ scene.onpointerup=scene.onpointercancel=scene.onpointerleave=e=>pts.delete(e.pointerId)
+ scene.addEventListener('click',e=>{if(didMove&&!e.target.closest('.mapTools')&&e.detail){e.stopPropagation();e.preventDefault();didMove=false}},true)
+ scene.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(e.key))return
+  e.preventDefault()
+  if(e.key==='+'||e.key==='-')A.z=clamp(A.z*(e.key==='+'?1.3:1/1.3),.15,3.8)
+  A.x=clamp(A.x+((e.key==='ArrowRight')-(e.key==='ArrowLeft'))*70/A.z,0,1570)
+  A.y=clamp(A.y+((e.key==='ArrowDown')-(e.key==='ArrowUp'))*70/A.z,0,1060);atlasDraw()
+ }
+}
+window.addEventListener('resize',()=>{if(app==='map')atlasDraw(true)})
+function mapRecord(key,title,text,open=false){
+ activityLog.put({type:'map',title,text},key,true);save()
+ if(open)activityLog.handle('one',key)
+}
+function setTrip(x,y,m){
+ if(x===y){toast('출발지와 도착지를 다르게 선택해 주세요.');return}
+ atlas.trip=planTrip(x,y,m);atlas.step=-1;atlas.i=y;atlas.layer=m===1
+ state.lastTrip=[x,y,m];save();atlasSide()
+}
+function findOnMap(q){
+ atlas.term=q.trim()
+ $('#results').innerHTML=atlasList()
+ $('.mapBody').scrollTop=0
+ atlasDraw(true)
+}
+function openPlace(i){
+ atlas.i=i;atlas.trip=null;atlas.step=-1;atlasSide()
+}
+function atlasAct(k,v){
+ const a=atlas,p=a.trip,j=Number(v)
+ if(k==='savetrip'||k==='unroute'){
+  state.trips??=[]
+  const key=k==='unroute'?v:tripSaveKey(p)
+  flip('trips',key)
+  if(k==='savetrip')$('.mTop .mLink').outerHTML=rideButton(p)
+  else atlasSide(true)
+  toast(state.trips.includes(key)?'저장한 경로에서 다시 볼 수 있어요.':'경로 저장을 취소했어요.');return
+ }
+ if(k==='loadroute'){setTrip(...v.split('-').map(Number));return}
+ if(k==='list'&&a.i===null){a.kind='전체';a.term=''}
+ if(k==='list'||k==='saved'){
+  Object.assign(a,{trip:null,i:null,step:-1})
+  if(k==='saved'){a.kind='저장';a.term=''}
+  atlasSide();return
+ }
+ if(k==='kind'){a.kind=v;if(v==='저장')a.term='';atlasSide();return}
+ if(k==='place'||k==='home'){openPlace(k==='home'?0:j);return}
+ if(k==='save'){
+  const pos=$('.mapBody').scrollTop
+  state.mapSaved??=[];flip('mapSaved',j)
+  const on=starred(j)
+  if(on)mapRecord('mapfav-'+j,'즐겨찾기 · '+localName(j),'지도에서 ‘'+localName(j)+'’('+district[j]+') 즐겨찾기 저장 완료. 아직 방문 일정은 정하지 않았다.')
+  else{activityLog.remove(new Set(['mapfav-'+j]));save()}
+  atlasSide(true);$('.mapBody').scrollTop=pos;toast(on?'즐겨찾기에 저장했어요.':'저장을 취소했어요.');return
+ }
+ if(k==='delreview'){state.placeReviews[a.i]=state.placeReviews[a.i].filter(r=>r[4]!==v);if(state.mapNotes)delete state.mapNotes[a.i+'-'+v];save();atlasSide(true);return}
+ if(k==='delnote'){const [key,ind]=v.split(':');state.mapNotes[key].splice(+ind,1);save();atlasSide(true);return}
+ if(k==='shareplace'){
+  const place=cityPlaces[a.i]
+  mapRecord('mapview-'+a.i,'목적지 · '+place.name,'태블릿에서 고른 목적지는 ‘'+place.name+'’('+place.district+' · '+place.kind+'). '+place.about+(starred(a.i)?' 즐겨찾기에 저장한 곳이다.':'')+' 현재 대화의 동행과 일정을 유지하고 이곳으로 이동하는 장면을 이어 간다. 정해지지 않은 사항은 먼저 상의한다.',true);return
+ }
+ if(k==='plus'||k==='minus'){a.z=clamp(a.z*(k==='plus'?1.35:1/1.35),.15,3.8);atlasDraw();return}
+ if(k==='rail'){a.layer=!a.layer;const prev=[a.x,a.y,a.z];atlasDraw(true);[a.x,a.y,a.z]=prev;atlasDraw();toast(a.layer?'강변선 · 순환 2호선 · 버스 3개 노선':'대중교통 노선 숨김');return}
+ if(k==='fit'){atlasDraw(true);return}
+ if(k==='near'){setTrip(a.i,j,0);return}
+ if(k==='start'||k==='to'){
+  const start=k==='start'
+  const other=a.i===0?2:0
+  setTrip(start?a.i:other,start?other:a.i,1);return
+ }
+ if(!p)return
+ if(k==='endroute'){openPlace(p.to);return}
+ if(k==='swap'){setTrip(p.to,p.from,p.mode);return}
+ if(k==='mode'){setTrip(p.from,p.to,j);return}
+ if(k==='choose'){
+  mapRecord('maptrip-'+p.from+'-'+p.to+'-'+p.mode,'길찾기 · '+localName(p.to),tripText(p),true);return
+ }
+ if(k==='begin')a.step=0
+ if(k==='stop')a.step=-1
+ if(k==='step')a.step=j
+ if(k==='prevstep')a.step=Math.max(0,a.step-1)
+ if(k==='nextstep')a.step=a.step>=p.steps.length?0:a.step+1
+ atlasSide(true)
+}
+document.addEventListener('change',e=>{
+ if(e.target.matches('.mEndpoints select')){
+  const [from,to]=$$('.mEndpoints select').map(el=>+el.value)
+  if(from===to){setTrip(atlas.trip.to,atlas.trip.from,atlas.trip.mode);return}
+  setTrip(from,to,atlas.trip.mode)
+ }
+})
+function atlasSubmit(f,text){
+ if(f.dataset.form==='atlas'){findOnMap(text);f.elements.word.blur();return}
+ if(!text)return
+ if(f.dataset.form==='review'){
+  const saved=state.placeReviews??={}
+  ;(saved[atlas.i]??=[]).unshift(['나',Number(f.elements.score.value),text,'','r'+Date.now()])
+ }else{
+  const notes=state.mapNotes??={}
+  ;(notes[f.dataset.key]??=[]).push(text)
+ }
+ save();atlasSide(true);toast('이 기기에 저장했어요.')
+}
+
+const boardCats=['전체','인기','잡담','질문','정보','후기','고민','내 글']
+const cityThreads=threadSeed.map((row,i)=>{
+ const mins=1114-i*42-(i*23%31)
+ return {...row,id:String(8421-i),date:mins<0?'어제':String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0'),views:54+(i*331+35)%1130,likes:(9+i*37)%63}
+})
+function boardAll(){return [...(state.townPosts||[]),...cityThreads]}
+function boardReplies(t){return state.townReplies?.[t.id]||[]}
+function threadRow(t){
+ const count=t.comments.length+boardReplies(t).length
+ return go('board/post/'+t.id,`<span class="boardKind">${esc(t.cat)}</span><div><b>${esc(t.title)}</b> ${count?' <em>['+count+']</em>':''}<small>${esc(t.nick)}　·　${t.date}　·　조회 ${t.views}</small></div><span class="upNum">${icon('heart',14)} ${t.likes+Number(!!state.townHearts?.includes(t.id))}</span>`,'threadRow')
+}
+function boardApp(){
+ const cat=sub==='cat'?id(arg,boardCats.length):0
+ const q=sub==='search'?String(arg||'').slice(0,80):''
+ let rows=boardAll(),body=''
+ const strip=`<div class="townHead">${go('board','<b>시티<span>톡</span></b>','townLogo')}<form data-form="townsearch">${icon('search',17)}<input name="word" maxlength="80" aria-label="게시판 검색" value="${esc(q)}" placeholder="제목, 내용, 작성자"><button>검색</button></form>${go('board/new','글쓰기','townWrite')}</div>`
+ if(sub==='post'){
+  const t=rows.find(x=>x.id===arg)
+  body=t?boardArticle(t):noResults('삭제되었거나 없는 글이에요.','board','전체 글')
+ }else if(sub==='new'){
+  body=`<form data-form="townwrite" class="writeForm"><h2>새 글</h2>
+   <p>내가 쓴 글과 댓글은 이 브라우저에만 저장돼요.</p>
+   <select name="kind" aria-label="말머리">${boardCats.slice(2,7).map(c=>'<option>'+c+'</option>').join('')}</select>
+   <input name="subject" required maxlength="70" aria-label="제목" placeholder="제목" autocomplete="off">
+   <textarea name="word" required maxlength="3000" aria-label="본문" placeholder="어떤 얘기를 나눌까요?"></textarea>
+   <div>${go('board','취소','ghost')}<button class="townWrite">내 기기에 등록</button></div></form>`
+ }else{
+  if(q)rows=ranked(q,rows,t=>[t.title,t.nick+' '+t.cat,t.text]).map(x=>x.r)
+  if(cat===1)rows.sort((a,b)=>b.likes-a.likes).splice(12)
+  if(cat===7)rows=rows.filter(t=>t.local)
+  else if(cat>1)rows=rows.filter(t=>t.cat===boardCats[cat])
+  body=`<nav class="townNav">${boardCats.map((c,i)=>go(i?'board/cat/'+i:'board',c,i===cat&&!q?'picked':'')).join('')}</nav>
+   ${q?'<h3 class="townLabel">‘'+esc(q)+'’ 검색 결과 '+rows.length+'건</h3>':''}
+   ${!q&&!cat?go('web/read/3',icon('bell',17)+'오늘 20시 10분 강변 등불제 관람 안내'+icon('next',15),'townNotice'):''}
+   ${rows.map(threadRow).join('')||noResults(cat===7?'아직 쓴 글이 없어요.':'일치하는 글이 없어요.','board','전체 글')}`
+ }
+ return win(`<div class="town">${strip}${body}<footer>시티톡 · 작품 속 가상 게시판<br>직접 남긴 글과 댓글은 이 브라우저에만 보여요.</footer></div>`,'게시판','',go('board','전체 글','webhome'))
+}
+function boardArticle(t){
+ const up=state.townHearts?.includes(t.id)
+ const own=boardReplies(t)
+ return `<article class="thread"><small>${esc(t.cat)}</small><h1>${esc(t.title)}</h1><div class="authorLine"><b>${esc(t.nick)}</b><small>${t.date}　조회 ${t.views}</small>${t.local?action('townDel/'+t.id,'내 글 삭제','delcom'):''}</div>
+ <div class="threadBody">${esc(t.text)}</div>${sceneLinks(t)}
+ ${action('townVote/'+t.id,icon('heart',18,up)+' 추천 '+(t.likes+Number(!!up)),up?'voted vote':'vote')}
+ <section class="readerTalk"><h2>댓글 <span>${t.comments.length+own.length}</span></h2>
+ ${t.comments.map(([nick,line,reply])=>`<div class="readerLine ${reply?'answer':''}">${reply?'<span aria-label="답글">↳</span>':''}<div><b>${esc(nick)}</b>${nick===t.nick?'<small>글쓴이</small>':''}<p>${esc(line)}</p></div></div>`).join('')}
+ ${own.map((line,i)=>`<div class="readerLine"><div><b>나</b> <small>이 기기에서만 표시</small> ${action('townRemove/'+t.id+'/'+i,'삭제','delcom')}<p>${esc(line)}</p></div></div>`).join('')}</section>
+ <form data-form="townreply" data-thread="${t.id}" class="comment"><input name="word" required maxlength="400" placeholder="나만 보는 댓글 달기…" autocomplete="off" aria-label="게시판 댓글"><button>등록</button></form>
+ <div class="jRead">${!t.local&&stack[at-1]?.r.startsWith('board')?action('back',icon('back',16)+'목록으로','ghost'):go('board','목록으로','ghost')} ${t.local?'':activityLog.resumeBtn('board-'+t.id)}</div></article>`
+}
+function townSubmit(f,t){
+ if(f.dataset.form==='townsearch'){nav(t?'board/search/'+encodeURIComponent(t):'board');return}
+ if(!t){toast('내용을 입력해 주세요.');return}
+ if(f.dataset.form==='townwrite'){
+  const title=f.elements.subject.value.trim()
+  if(!title){toast('제목을 입력해 주세요.');return}
+  const idx='m'+Date.now()
+  ;(state.townPosts??=[]).unshift({id:idx,nick:'나',title,text:t,cat:f.elements.kind.value,likes:0,views:1,date:timeNow(),local:true,comments:[]})
+  save();nav('board/post/'+idx);return
+ }
+ const k=f.dataset.thread
+ if(!boardAll().some(x=>x.id===k))return
+ ;((state.townReplies??={})[k]??=[]).push(t)
+ save();render(true);$('#postReply')?.focus()
+}
+function townAction(k,v,w){
+ if(!boardAll().some(x=>x.id===v))return
+ if(k==='townVote'){state.townHearts??=[];flip('townHearts',v);render(true)}
+ if(k==='townRemove'){state.townReplies?.[v]?.splice(+w,1);save();render(true)}
+ if(k==='townDel'&&state.townPosts?.some(x=>x.id===v))popup('내 글을 삭제할까요?',`<p>직접 남긴 댓글도 함께 지워져요.</p><div class="links">${action('dismiss','취소','ghost')+action('townConfirm/'+v,'삭제','primary')}</div>`)
+ if(k==='townConfirm'&&state.townPosts?.some(x=>x.id===v)){
+  state.townPosts=state.townPosts.filter(t=>t.id!==v)
+  if(state.townReplies)delete state.townReplies[v]
+  if(state.townHearts)state.townHearts=state.townHearts.filter(k=>k!==v)
+  save();nav('board')
+ }
+}
+
 let app,sub,arg,last,route='home',stack=[],at=-1
-const routes={home:homePage,activity:activityLog.page,haven,web,gallery,moment,talk,phone,sos}
+const routes={home:homePage,map:atlasPage,board:boardApp,activity:activityLog.page,haven,web,gallery,moment,talk,phone,sos}
 function scrollYApp(){return $('#scroll')?.scrollTop||0}
 function render(keep=false,restore=0){
  const before=keep?scrollYApp():restore
@@ -390,6 +1151,7 @@ function render(keep=false,restore=0){
  $('#bar').innerHTML=topBar(home)
  activityLog.visit()
  panel.innerHTML=routes[app]()
+ if(app==='map')mountAtlas()
  $('#foot').innerHTML=action(home?'settings':'home','<span></span>','handle',home?'빠른 설정':'홈으로')
  document.title=home?'헤이븐 태블릿 · 너라는 희귀종':(apps[app]+' · 헤이븐 태블릿')
  if($('#scroll'))$('#scroll').scrollTop=before
@@ -403,7 +1165,7 @@ function render(keep=false,restore=0){
 }
 function nav(r,restore=false){
  if(modal.open)hideDialog()
- if(!r||!/^(home|haven|web|moment|talk|gallery|phone|activity|sos)(\/|$)/.test(r))r='home'
+ if(!r||!/^(home|map|board|haven|web|moment|talk|gallery|phone|activity|sos)(\/|$)/.test(r))r='home'
  if(stack[at])stack[at].scroll=scrollYApp()
  if(!restore){
  if(r===route&&stack.length){if($('#scroll'))$('#scroll').scrollTop=0;return}
@@ -425,6 +1187,11 @@ function keyPress(k){
 }
 function doAction(cmd,btn){
  const [k,v,w]=cmd.split('/'),i=+v
+ if(k==='album')return changePhoto(i,+w)
+ if(k==='atlas')return atlasAct(v,w)
+ if(k.startsWith('town'))return townAction(k,v,w)
+ if(k==='back'&&app==='map'&&(atlas.trip||atlas.i!==null)&&!sub)return atlasAct(atlas.trip?'endroute':'list')
+
  switch(k){
  case 'journal':activityLog.handle(v,w);break
  case 'back':back();break
@@ -432,7 +1199,7 @@ function doAction(cmd,btn){
  case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('전체 화면을 지원하지 않는 환경이에요.'));break
  case 'settings':settings();break
  case 'wall':state.wall=v;save();wallpaper();hideDialog();closeApp();toast('배경화면을 바꿨어요.');break
- case 'reset':popup('첫날로 돌아갈까요?',`<p>이 브라우저에 저장된 대화, 댓글, 통화 기록, 활동 기록과 설정을 모두 지웁니다.</p><div class="links">${action('dismiss','취소','ghost')+action('confirmReset','기록 지우기','primary')}</div>`);break
+ case 'reset':popup('첫날로 돌아갈까요?',`<p>이 브라우저에 저장된 대화, 통화, 활동 기록, 게시글, 댓글, 지도 저장 장소, 리뷰와 설정을 모두 지웁니다.</p><div class="links">${action('dismiss','취소','ghost')+action('confirmReset','기록 지우기','primary')}</div>`);break
  case 'confirmReset':activityLog.reset();state=defaults();save();wallpaper();hideDialog();if(app==='home')render();else closeApp();break
  case 'msginfo':popup('헤이븐 메신저','<p>직접 적거나 답장을 골라 보세요. 직원마다 다른 이야기가 준비돼 있어요. 대화 중에 “어디야?”나 “언제야?” 하고 물어도 좋아요.</p><p>메신저와 내선전화는 지금까지의 선택과 입력한 표현에 맞춰 준비된 대사가 이어져요. 직원이 업무로 돌아가면 잠시 후 다시 연락할 수 있어요.</p><p>대화 기록은 이 브라우저에만 저장됩니다.</p>');break
  case 'dismiss':hideDialog();if(app==='moment'&&v===undefined)$$('.stories button').forEach((b,k)=>b.classList.toggle('done',state.stories.includes(itemOrder[k])));break
@@ -469,6 +1236,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{
  e.preventDefault()
  const f=e.target,t=f.elements.word.value.trim(),i=+f.dataset.id
+ if(f.dataset.form.startsWith('town'))return townSubmit(f,t)
+ if(['atlas','review','mapnote'].includes(f.dataset.form))return atlasSubmit(f,t)
  if(f.dataset.form==='call'){if(t)say(-1,t);return}
  if(f.dataset.form==='web'){
  const search=t.replace(/^https?:\/\//i,'').replace(/\/$/,'')
@@ -483,6 +1252,7 @@ document.addEventListener('submit',e=>{
 })
 document.addEventListener('input',e=>{
  const t=e.target
+ if(t.matches('.mapQuery input'))findOnMap(t.value)
  if(t.id==='brightness'){state.bright=Number(t.value);wallpaper();save()}
  if(t.id==='psearch'){
  let count=0;$$('.phoneRow').forEach(r=>{r.hidden=!r.dataset.match.includes(t.value.trim());if(!r.hidden)count++})
@@ -491,7 +1261,8 @@ document.addEventListener('input',e=>{
 })
 modal.addEventListener('cancel',e=>{e.preventDefault();hideDialog()})
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!modal.open&&app!=='home')back()
+ if(hintKey(e))return
+ if(e.key==='Escape'&&!modal.open&&app!=='home')doAction('back')
  if(!modal.open&&$('#number')){
  if(/^\d$/.test(e.key))keyPress(e.key)
  if(e.key==='Backspace'){e.preventDefault();keyPress('erase')}

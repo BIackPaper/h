@@ -1,5 +1,17 @@
 'use strict';
 const glyphs={
+nav:'M3 10 21 3l-7 18-3-8-8-3Z',
+swap:'M7 3v17m-4-4 4 4 4-4m6 5V4m-4 4 4-4 4 4',
+fork:'M4 3v5a3 3 0 0 0 6 0V3M7 3v18M19 3v18M19 3q-5 2-5 11h5',
+train:'M8 3h8q4 0 4 4v9q0 2-3 2H7q-3 0-3-2V7q0-4 4-4ZM4 11h16M8 18l-3 3m11-3 3 3M8 14.5h.1m7.9 0h.1',
+leaf:'M20 3C17 7 4 2 4 13s18 8 16-10ZM3 21 14 10',
+bag:'M4 8h16l1 13H3L4 8ZM8 10V7a4 4 0 0 1 8 0v3',
+cup:'M3 6h14v7a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 7h1a3 3 0 0 1 0 6h-1M3 21h15',
+film:'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m-4 6h4m10-6h4m-4 6h4M7 12h10',
+walk:'M14 2a1.5 1.5 0 1 0 .01 0M6 12l2-4 5-1 3 5 4 1M13 7l-2 7 5 3v5m-5-8-2 5-4 2',
+car:'M4 10l2-6h12l2 6M2 11q0-1 2-1h16q2 0 2 1v7H2ZM5 18v2m14-2v2M6 14h1m10 0h1',
+target:'M12 4a8 8 0 1 0 .01 0M12 2v3m0 14v3M2 12h3m14 0h3M12 10a2 2 0 1 0 .01 0',
+
 home:'M2.5 11 12 3l9.5 8M5 9v12h5v-7h4v7h5V9',
 back:'m15 5-7 7 7 7',next:'m9 5 7 7-7 7',down:'m5 9 7 7 7-7', close:'M6 6l12 12M18 6 6 18',
 search:'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0M16 16l5.5 5.5',
@@ -27,9 +39,12 @@ shield:'M12 2c3.6 2.5 6 3 8 3v6q0 7-8 11-8-4-8-11V5q4 0 8-3ZM9 12h6m-3-3v6',
 photo:'M8 5 9 3h6l1 2h5v15H3V5ZM16 12.5a4 4 0 1 1-8 0 4 4 0 1 1 8 0'}
 const icon=(k,size=21,fill=false)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="${k==='pad'?3.8:k==='wifi'?2.6:1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[k]}"/></svg>`
 const crest=`<svg aria-hidden="true" viewBox="0 0 100 100" fill="currentColor"><path d="M27 30h19l-5 4v15h18V34l-5-4h19l-5 4v31l5 4H54l5-4V53H41v12l5 4H27l5-4V34zM50 1Q52 16 65 18 52 20 50 31 48 20 35 18 48 16 50 1M50 73Q51 84 60 85 51 87 50 98 49 87 40 85 49 84 50 73"/><g id="sprig"><path d="M43 85Q7 76 12 36Q15 74 43 85M15 62Q4 57 2 43Q13 48 15 62M23 74Q8 74 3 61Q15 63 23 74M38 83Q21 88 14 78Q25 75 38 83M20 67Q15 57 23 45Q27 54 20 67M14 47Q8 36 20 25Q20 38 14 47M29 78Q20 72 25 61Q31 67 29 78"/></g><use href="#sprig" transform="translate(100 0) scale(-1 1)"/></svg>`
-const apps={haven:'헤이븐',web:'인터넷',moment:'모먼트',gallery:'갤러리',talk:'메신저',phone:'전화',activity:'활동 기록',sos:'비상연락망'}
+const apps={haven:'헤이븐',web:'인터넷',map:'지도',board:'게시판',moment:'모먼트',gallery:'갤러리',talk:'메신저',phone:'전화',activity:'활동 기록',sos:'비상연락망'}
 function appIcon(a){
  const faces={
+map:'<svg viewBox="0 0 100 100"><path fill="#a3dd80" d="M0 0h100v100H0Z"/><path fill="#57bef1" d="M-10 38L110 83v31L-10 68z"/><path fill="#ffcd65" d="M100 12 3 100h42l55-51Z"/><path stroke="white" stroke-width="8" d="m-5 40 110 42M27 110 109 36M22-2l-1 55"/><path fill="#f2485b" stroke="white" stroke-width="4" d="M56 12c-19 0-26 17-20 30l20 29 20-29c6-13-1-30-20-30Z"/><circle cx="56" cy="34" r="8.5" fill="white"/></svg>',
+board:'<svg viewBox="0 0 100 100"><path d="M15 30q0-11 11-11h48q11 0 11 11v31q0 11-11 11H49L30 85V72h-4q-11 0-11-11Z" fill="white"/><path d="M32 36h36M32 50h22" fill="none" stroke="#3d67de" stroke-width="6" stroke-linecap="round"/><circle cx="73" cy="65" r="14" fill="#ffbb52"/><path stroke="#fff" stroke-width="4.5" stroke-linecap="round" d="M73 59v12m-6-6h12"/></svg>',
+
   haven:crest,
   web:'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="36" fill="#e5ffff" opacity=".19"/><g fill="none" stroke="white"><circle cx="50" cy="50" r="35" stroke-width="3.2"/><circle cx="50" cy="50" r="29" stroke-width="5" stroke-dasharray="1.4 4.67"/></g><g transform="rotate(40 50 50)"><path d="M50 13 61 50 39 50Z" fill="#ff5d68"/><path d="M50 87 61 50 39 50Z" fill="white"/><path d="M50 13V87L39 50Z" fill="#27265c" opacity=".18"/></g><circle fill="white" cx="50" cy="50" r="4.4"/></svg>',
   moment:'<svg viewBox="0 0 100 100"><path fill="#a6f6ed" d="M12 39 47 51 38 73Z"/><path fill="#d2fffb" d="m12 39 32 4-8-25 24 25-12 10Z"/><path fill="white" d="M36 18 58 39 74 30 90 40 75 41 60 61 39 73 49 52Z"/><path fill="#c1e7fb" d="m39 73 21-12-11-9Z"/><path fill="#fff1b5" d="M75 9q1.8 10.5 11 12-9.2 2-11 12-2-10-11-12 9-1.5 11-12Z"/><path d="M16 81q18-10 35-3t30-1" fill="none" stroke="#acfff1" stroke-width="3.8" stroke-linecap="round"/></svg>',

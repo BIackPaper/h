@@ -55,9 +55,9 @@ const outcomes=[
 ]
 
 const activityLog=(()=>{
- const command='/헤이븐태블릿'
+ const command='/태블릿반영'
  const chosen=new Set()
- const types={talk:'메신저',phone:'통화',moment:'모먼트',web:'인터넷',haven:'헤이븐',gallery:'갤러리'}
+ const types={map:'지도',board:'게시판',talk:'메신저',phone:'통화',moment:'모먼트',web:'인터넷',haven:'헤이븐',gallery:'갤러리'}
  const reports=['강변광장의 금·토요일 마도전차 막차 시각이 밤 12시 40분으로 늦춰진다는','인간이 지성종 인구의 0.1%도 되지 않는다는 사실과 인간의 사생활 보호를 다룬','마르센 재단이 헤이븐의 인간용 주거 설비와 선택형 교육 지원을 확대한다는','오늘 저녁 8시 10분에 강변 등불제의 마지막 공연으로 12분간 종이별을 띄운다는','강변 토요 시장에서 오전엔 딸기 푸딩, 오후엔 복숭아 타르트를 만날 수 있다는','마력이 약한 사람도 이용할 수 있는 이중 감응식 자동문을 소개한','중앙도서관의 반납 기한이 30년인 책을 다룬','라미아 손님들에게 인기 있는 구시가지의 바닥이 따뜻한 찻집을 소개한','야간 진료를 맡는 흡혈족 의사들의 일상을 다룬','온실에서 밤에 한 시간만 피는 달빛종을 소개한','꼬리를 위한 좌석 공간을 버스 정류장에서 미리 확인할 수 있다는','분열할 수 있는 슬라임을 위한 새 출근 인증 방식을 소개한','불을 끄고 듣는 영화 〈유리별의 우체부〉를 소개한','날개를 접지 않고도 이용할 수 있는 야외 수영장을 소개한']
  let filter='all',term='',shown=[],lastPage='',copyRows=[]
  const rows=()=>state.activities
@@ -186,7 +186,7 @@ const activityLog=(()=>{
   let entry,key
   if(app==='web'&&sub==='read'){
    const j=id(arg,articles.length)
-   key='news-'+j;entry={title:articles[j].title,text:'인터넷에서 '+reports[j]+' 기사를 읽었다.',image:articles[j].img}
+   key='news-'+j;entry={title:articles[j].title,text:reports[j]?'인터넷에서 '+reports[j]+' 기사를 읽었다.':'시티데일리에서 〈'+articles[j].title+'〉 기사를 읽었다. '+articles[j].deck,image:articles[j].img}
   }else if(app==='web'&&sub==='wiki'){
    const j=id(arg,species.length),[name,age]=species[j]
    key='wiki-'+j;entry={title:'공존백과 · '+name,text:'공존백과에서 '+name+'의 특징과 수명('+age+')을 살펴봤다.'}
@@ -200,6 +200,9 @@ const activityLog=(()=>{
   }else if(app==='haven'&&sub==='who'){
    const i=id(arg),p=staff[i]
    key='who-'+i;entry={i,title:'직원 프로필',text:'헤이븐 앱에서 '+p.role+' '+p.name+'의 프로필을 보며 종족과 능력, 취미를 살펴봤다.'}
+  }else if(app==='board'&&sub==='post'){
+   const t=cityThreads.find(t=>t.id===arg)
+   if(t){key='board-'+t.id;entry={title:t.title,text:'시티톡에서 ‘'+t.title+'’ 글을 읽었다. '+t.nick+'의 글 일부 “'+t.text.slice(0,115).trim()+(t.text.length>115?'…':'')+'”'}}
   }else if(app==='moment'&&sub==='post'){
    momentEntry(id(arg,posts.length),'view');return
   }
@@ -361,5 +364,5 @@ const activityLog=(()=>{
  document.addEventListener('input',e=>{
   if(e.target.id==='jQuery'){term=e.target.value;update(true)}
  })
- return {page,importChats,visit,handle,reset,recordTalk,finishCall,phoneEnd,momentEntry,deleteComment,postButton,resumeBtn}
+ return {put,remove,page,importChats,visit,handle,reset,recordTalk,finishCall,phoneEnd,momentEntry,deleteComment,postButton,resumeBtn}
 })()
